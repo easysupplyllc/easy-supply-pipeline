@@ -612,7 +612,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
  const nyPairs=reporterCopies(nyRows('nyscr'),nyRows('gc'),i=>recordFor(i,records))
  const primary=issuerIndex(),mirrors=new Map(),yearChecks=new Map()
  for(const s of sources)if(s.key!=='gc'){
-  if((s.key==='county08031'||s.key==='hcsky'||s.key==='opks'||s.key==='omuky'||s.key==='epri'||s.key==='sddot'||s.key==='nyscr'||s.key==='pwdme'||s.key==='berkeleyca')&&!observed(s))continue
+  if((s.key==='ucaar'||s.key==='cassmi'||s.key==='county08031'||s.key==='hcsky'||s.key==='opks'||s.key==='omuky'||s.key==='epri'||s.key==='sddot'||s.key==='nyscr'||s.key==='pwdme'||s.key==='berkeleyca')&&!observed(s))continue
   for(const i of [...(s.missing?.items||[]),...s.items])if(!i.esbdDates)primary.add(identity(s,i),i)
  }
  for(const s of sources)if(s.key==='gc')for(const i of s.items){
@@ -671,7 +671,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
   const owns=(i,r)=>i.state===r.state&&i.href===r.href&&i.buyer===r.buyer&&i.id===r.id
   const orphan=new Set(notices.filter(r=>!candidates.some(i=>owns(i,r)&&(!i.due||i.due>=today))))
   for(const i of candidates){
-   if(['county08031','hcsky','opks','omuky','epri','sddot','pwdme','berkeleyca','county21037','topekametro','okdot','wresa','worcesterma','county24510'].includes(s.key)&&s.health?.condition==='initial')continue
+   if(['ucaar','cassmi','county08031','hcsky','opks','omuky','epri','sddot','pwdme','berkeleyca','county21037','topekametro','okdot','wresa','worcesterma','county24510'].includes(s.key)&&s.health?.condition==='initial')continue
    if(njCopies.has(i)||s.key==='scmore'&&scMirrors.has(i)||nyPairs.has(i)||iaPairs.has(i)||cityIndex.has(i)||s.key==='uconn'&&campus.has(i))continue
    const impacs=iaTwins.get(i)
    if(impacs)mirrors.set(i,impacs.href)
@@ -782,6 +782,11 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    const countyReceipt=s.key==='county21073'&&!i.missingSince&&observed(s)&&franklinClock(i)
    const response=s.key==='in'&&clocks.get(i)
    const type=(response&&!response.utc)||esbd||losses&&!i.missingSince||txStatus||(disputedState||corrections.length)&&!i.missingSince?'verify date':i.missingSince?'missing':p?'recheck':match.conflict||statusAlert(i.label)||!i.due||Date.parse(i.due)-Date.parse(day)>548*86400000?'verify date':'screen'
+   if((s.key==='ucaar'||s.key==='cassmi')&&(type==='screen'||type==='verify date')){
+    const h=s.health
+    if(!observed(s)||!h||h.manualHold||h.failures||h.retryAt||h.lastSuccess!==s.checked||h.lastAttempt!==s.checked)continue
+    if(s.key==='ucaar'&&(i.due||!dated(i.opening)||i.opening<new Date(at).toLocaleDateString('sv-SE',{timeZone:'America/Chicago'})))continue
+   }
    if(s.key==='county08031'&&type==='screen'&&(!observed(s)||!s.health||s.health.manualHold||s.health.failures||
       s.health.retryAt||s.checked!==s.health.lastSuccess||s.checked!==s.health.lastAttempt))continue
    if(s.key==='hcsky'&&type==='verify date'&&(!observed(s)||!s.health||s.health.manualHold||s.health.failures||
@@ -994,6 +999,11 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
     const time=/^Listed (20\d\d-\d\d-\d\d \d{1,2}:\d\d [AP]M) /.exec(i.rev)?.[1]
     if(time)jobs.at(-1).note='Overland Park lists '+time+'. Verify the receipt deadline, time zone, addenda and any E-Bid fee with the city.'
    }
+   if(s.key==='ucaar'&&type==='verify date'){
+    jobs.at(-1).opening=i.opening
+    jobs.at(-1).note='UCA lists a bid opening on '+i.opening+'. Verify the separate receipt deadline, sealed delivery and addenda. No fax or email.'
+   }
+   if(s.key==='cassmi'&&type==='screen')jobs.at(-1).note='The road commission lists '+i.close+'. Verify the local time, sealed delivery and changes with the issuer. Exclude prior bid tabs.'
    if(s.key==='county08031'&&type==='screen')jobs.at(-1).note='Denver lists '+i.close+'. Verify the time zone, eligibility, mandatory meetings and any independent supply lots on the notice.'
    if(s.key==='hcsky'&&type==='verify date')jobs.at(-1).note='Match the title on the district Current Bid List. Verify the bid number, deadline and amendments. HCS identifies the listing only.'
    if(s.key==='omuky'&&type==='screen')jobs.at(-1).note='Check the OMU bid page for the exact receipt time, addenda and any change to the deadline.'

@@ -36,7 +36,7 @@ function fixture(t,key,body){
   restore:snapshot=>{db=structuredClone(snapshot)},
   get header(){return calls.at(-1)},
   async run(n,mode='auto'){
-   stamp=new Date(Date.parse(key==='bfutah'?'2027-01-02T01:47:54Z':key==='in'||key==='pa'?'2027-01-02T06:47:54Z':key==='az'?'2027-01-02T00:47:54Z':key==='wa'?'2027-01-01T15:47:54Z':'2027-01-01T13:47:54Z')+n*28800000).toISOString()
+   stamp=new Date(Date.parse(key==='bfutah'?'2027-01-02T01:47:54Z':key==='vt'?'2027-01-02T07:47:54Z':key==='neb'||key==='in'||key==='pa'?'2027-01-02T06:47:54Z':key==='az'?'2027-01-02T00:47:54Z':key==='wa'?'2027-01-01T15:47:54Z':'2027-01-01T13:47:54Z')+n*28800000).toISOString()
    interrupt=mode==='interrupt'
    reply=()=>mode==='error'?new Response(null,{status:503}):
     calls.at(-1)||mode==='unexpected'?new Response(null,{status:304}):new Response(body,{headers:{etag:'"issuer"'}})
@@ -222,6 +222,31 @@ test('PA counts closed rows without advertising them and binds all repeated SIDs
   b=>delete b.eventGrid,b=>b.items[0].close='Due 3:00 PM']){
   const copy=structuredClone(good)
   mutate(copy.get('board:pa'),copy.get('dir:pa'))
+  f.restore(copy)
+  assert.equal((await f.run(1)).source.portalCapture.retrieval,'downloaded')
+  assert.equal(f.header,undefined)
+ }
+})
+for(const key of ['neb','vt'])test(key+' full evidence after migration, bound repeat count and one screenable row per event',async t=>{
+ const vt=key==='vt'
+ const tr=(cells,tag)=>'<tr>'+cells.map(v=>'<'+tag+'>'+v+'</'+tag+'>').join('')+'</tr>'
+ const row=vt?'<table><span id="lblRowBreakTitle">12/14/2026</span>'+
+  '<a href="javascript:openPrintView(\'BidPreview.aspx?BidID=123\', \'Window123\');">Printed Tote Bags</a>'+
+  '<span id="lblOrganization">Test Agency</span><span id="lblCloseDate">1/12/2027 4:30:00 PM</span></table>':
+  tr(['12/01/26','<a href="/materiel/purchasing/example.html">Printed Tote Bags</a>','','01/12/27','Invitation to Bid','','TEST','Sample Agency','12/02/26'],'td')
+ const page=vt?'<span id="lblTitle">Search Results - All Open Bids</span>'+
+  '<select id="ddlSortBy"><option selected="selected" value="BidAddDate">Bid Add Date</option></select>'+
+  '<div><table id="gvResults">'+row+row+'</table></div>':
+  '<h3>Current Bid Opportunities</h3><table>'+tr(['Posted','Description','Category - NIGP Code','Opening','Type','PCO/Buyer','Solicitation Number','Agency','Updated'],'th')+
+  row+row+'</table><h3>In Process of Being Awarded (No Longer Available For Bidding)</h3>'
+ const f=fixture(t,key,page),{source,archive}=await f.run(0),good=f.db
+ assert.equal(archive.rows.length,1)
+ assert.equal(source.matches??source.items.length,1)
+ assert.deepEqual(source.portalCapture,{validatorBound:true,retrieval:'downloaded',uniqueEvents:1,repeatedEvents:1})
+ assert.equal((await f.run(1)).source.portalCapture.retrieval,'revalidated')
+ for(const mutate of [(b,d)=>d.rows[0][4]+='4',b=>b.eventGrid.repeatedEvents++,b=>b.filterVersion=1,b=>delete b.eventGrid]){
+  const copy=structuredClone(good)
+  mutate(copy.get('board:'+key),copy.get('dir:'+key))
   f.restore(copy)
   assert.equal((await f.run(1)).source.portalCapture.retrieval,'downloaded')
   assert.equal(f.header,undefined)

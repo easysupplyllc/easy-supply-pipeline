@@ -96,19 +96,30 @@ function eventEvidence(board,block,ob,rows){
   return {key:board.key,status:'pending'}
  }
  const {uniqueEvents,repeatedEvents,retrieval,validatorBound}=proof
- const pa=board.format==='pa',bidBuy=board.format==='bso'
+ const pa=board.format==='pa',bidBuy=board.format==='bso',vt=board.format==='vt',ne=board.format==='ne'
  const utah=board.key==='bfutah',az=board.format==='az',idoa=board.format==='in',routes=new Set()
- check(block.name===board.name&&(utah?block.platform==='Bonfire'&&repeatedEvents===0:az||idoa||pa||bidBuy||block.platform==='JAGGAER')&&
+ check(block.name===board.name&&(utah?block.platform==='Bonfire'&&repeatedEvents===0:az||idoa||pa||bidBuy||vt||ne||block.platform==='JAGGAER')&&
   typeof validatorBound==='boolean'&&(retrieval==='downloaded'||retrieval==='revalidated'&&validatorBound)&&
   Number.isSafeInteger(uniqueEvents)&&uniqueEvents>=rows.length&&
-  Number.isSafeInteger(repeatedEvents)&&repeatedEvents>=0&&uniqueEvents+repeatedEvents<=(utah?1000:idoa?500:100))
+  Number.isSafeInteger(repeatedEvents)&&repeatedEvents>=0&&uniqueEvents+repeatedEvents<=(utah?1000:idoa||ne?500:vt?50:100))
  const ids=new Set()
  let matches=0
- for(const [id,,buyer,due,url,fit,,posted,clock,state] of rows){
+ for(const [id,title,buyer,due,url,fit,,posted,clock,state] of rows){
   const key=utah?url:id.trim().toUpperCase()
   if(utah){
    check(state==='UT'&&!posted&&id.trim()&&/^https:\/\/utah\.bonfirehub\.com\/opportunities\/[1-9]\d*$/.test(url)&&
     /^(?:[1-9]|1[012]):[0-5]\d [AP]M$/.test(clock))
+  }else if(vt){
+   check(!state&&buyer.trim()&&posted&&/^VT-[1-9]\d*$/.test(id)&&
+    url===new URL('BidPreview.aspx?BidID='+id.slice(3),board.url).href&&
+    /^(?:0?[1-9]|1[012]):[0-5]\d(?::[0-5]\d)? [AP]M$/.test(clock))
+  }else if(ne){
+   const u=new URL(url),opening=/^Bid opening (20\d\d-\d\d-\d\d) · ./.exec(title)?.[1]
+   check(!state&&buyer.trim()&&posted&&!due&&!clock&&
+    (opening?stamp(opening+'T00:00:00.000Z')&&opening>=posted:/^Continuous · ./.test(title))&&
+    u.origin===new URL(board.url).origin&&!u.username&&!u.password&&!u.search&&!u.hash&&
+    /^\/materiel\/purchasing\/.+/i.test(u.pathname)&&!/%(?:2e|2f|5c)/i.test(url)&&!routes.has(u.href))
+   routes.add(u.href)
   }else if(pa||bidBuy){
    const u=new URL(url),q=u.searchParams,field=pa?'SID':'docId'
    const expected=new URL(pa?'Solicitations.aspx':'/bso/external/bidDetail.sda',board.url)
@@ -125,8 +136,8 @@ function eventEvidence(board,block,ob,rows){
     /^https:\/\/app\.az\.gov\/page\.aspx\/en\/bpm\/process_manage_extranet\/[1-9]\d*$/.test(url))
    routes.add(url)
   }else check(url===board.url&&state===board.state&&/^(?:0?[1-9]|1[012]):[0-5]\d [AP]M$/.test(clock))
-  check(key&&!ids.has(key)&&(idoa||pa||bidBuy||buyer===board.name)&&
-   stamp(due+'T00:00:00.000Z')&&(!posted||stamp(posted+'T00:00:00.000Z')&&posted<=due)&&
+  check(key&&!ids.has(key)&&(idoa||pa||bidBuy||ne||vt||buyer===board.name)&&
+   (ne||stamp(due+'T00:00:00.000Z'))&&(!posted||stamp(posted+'T00:00:00.000Z')&&(ne||posted<=due))&&
    [0,1].includes(fit))
   ids.add(key)
   matches+=fit
@@ -200,7 +211,7 @@ export function portalWindow(report,directory,coverage,markets,at,prior){
      continue
     }
     check(rows.length>0&&ob.read===rows.length)
-    if(b.key==='bfutah'||['jaggaer','az','in','pa','bso'].includes(b.format))eventGrids.push(eventEvidence(b,block,ob,rows))
+    if(b.key==='bfutah'||['jaggaer','az','in','pa','bso','ne','vt'].includes(b.format))eventGrids.push(eventEvidence(b,block,ob,rows))
     // Hash literal register evidence before applying date filters. A local
     // midnight rollover alone must never look like an issuer edit.
     const item=fingerprint(state,b,block,rows)

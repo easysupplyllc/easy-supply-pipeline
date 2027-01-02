@@ -694,6 +694,36 @@
    "every": 16,
    "read": 5,
    "items": []
+  },
+  {
+   "key": "cassmi",
+   "state": "MI",
+   "name": "Cass County Road Commission",
+   "url": "https://casscoroadmi.gov/bids-equipment-for-sale/",
+   "format": "issuerOpenings",
+   "limited": true,
+   "checked": "2027-01-02T03:32:28.732Z",
+   "sourceHash": "262a0fa55af60e129f35efdeb03b6abd42a6870ae9a81c6efc610c97928604b6",
+   "shard": 0,
+   "slot": 3,
+   "every": 16,
+   "items": [],
+   "read": 2
+  },
+  {
+   "key": "ucaar",
+   "state": "AR",
+   "name": "University of Central Arkansas",
+   "url": "https://uca.edu/procurement/current-bids/",
+   "format": "issuerOpenings",
+   "limited": true,
+   "checked": "2027-01-02T03:32:32.787Z",
+   "sourceHash": "dc06080b08d4607b2a5affb681d1766c3eeb395b289b3eab5377707a60148376",
+   "shard": 1,
+   "slot": 3,
+   "every": 16,
+   "items": [],
+   "read": 1
   }
  ],
  "seed": {
@@ -2766,6 +2796,51 @@
      "",
      "Due 02:00 PM",
      "CO"
+    ]
+   ],
+   "omitted": 0
+  },
+  "cassmi": {
+   "checked": "2027-01-02T03:32:28.732Z",
+   "rows": [
+    [
+     "27-01",
+     "Asphalt Cements",
+     "Cass County Road Commission",
+     "2027-01-13",
+     "https://casscoroadmi.gov/bids-equipment-for-sale/",
+     0,
+     "",
+     "",
+     "Due 1:00 PM"
+    ],
+    [
+     "27-10",
+     "Crack Sealing",
+     "Cass County Road Commission",
+     "2027-01-13",
+     "https://casscoroadmi.gov/bids-equipment-for-sale/",
+     0,
+     "",
+     "",
+     "Due 1:00 PM"
+    ]
+   ],
+   "omitted": 0
+  },
+  "ucaar": {
+   "checked": "2027-01-02T03:32:32.787Z",
+   "rows": [
+    [
+     "UCA-27-023",
+     "Opening 2027-01-27 · UCA Outdoor Track Resurfacing",
+     "University of Central Arkansas",
+     "",
+     "https://uca.edu/procurement/current-bids/",
+     0,
+     "",
+     "",
+     ""
     ]
    ],
    "omitted": 0

@@ -71,3 +71,13 @@ test('NE migrates the mixed register without an extra request and retains eviden
  assert.equal(failed.checked,at)
  assert.deepEqual(failed.items,data.items)
 })
+test('NE never drops orphan cells, merges two issuer routes or counts invisible rows',()=>{
+ const other=row('B2')
+ const html=page(row()+other)
+ for(const damaged of [html.replace(other,other.slice(4)),html.replace(other,other.replaceAll('/B2/B2','/A1/A1')),
+  html.replace(other,other.replace('B2</td>','a1</td>')),html.replace(other,'<!--'+other+'-->').replace(row(),row().replace('<a ','<a href="/materiel/purchasing/different.html" '))])
+  assert.throws(()=>read(damaged),/layout/)
+ const {source}=read(page(row()+row()+'<!--'+other+'-->'+row('C3','01/15/27','Request for Information')))
+ assert.deepEqual(source.eventGrid,{uniqueEvents:2,repeatedEvents:1})
+ assert.equal(source.read,1)
+})

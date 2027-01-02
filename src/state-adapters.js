@@ -132,6 +132,7 @@ function aloha({b,html,at,clean,day,add,publishable}){
 // "All Open Bids" on other searches. Bind the heading, selected sort and
 // first results grid before carrying a date across adjacent cards.
 function vermont({b,html,clean,day,add,publishable}){
+ html=html.replace(/<!--[^]*?-->|<(script|style)\b[^>]*>[^]*?<\/\1>/gi,'')
  check(b.key==='vt'&&b.state==='VT'&&b.url==='https://www.vermontbusinessregistry.com/BidSearch.aspx?type=1')
  const field=(str,id)=>{
   const fields=[...str.matchAll(/<span\b[^>]*\sid="([^"]+)"[^>]*>([^<]*)<\/span>/gi)].filter(m=>m[1]===id)
@@ -147,7 +148,7 @@ function vermont({b,html,clean,day,add,publishable}){
  check(/<\/table>\s*$/i.test(grid))
  const cards=[...grid.matchAll(/<table\b[^>]*>([\s\S]*?)<\/table>/gi)]
  const seen=new Map()
- let posted,count=0
+ let posted,count=0,headings=0
  for(const [,card] of cards){
   if(!/BidPreview|lblOrganization|lblCloseDate|lblRowBreakTitle/i.test(card)){
    check(/<span>1<\/span>/i.test(card)&&card.includes('Page$2')&&count===50)
@@ -158,6 +159,7 @@ function vermont({b,html,clean,day,add,publishable}){
   const [,id,text]=links[0],title=clean(text),buyer=field(card,'lblOrganization')
   check(!id.startsWith('0')&&(!card.includes('spnRowBreak')||card.includes('lblRowBreakTitle')))
   if(card.includes('lblRowBreakTitle')){
+   headings++
    const stamp=field(card,'lblRowBreakTitle'),date=day(stamp)
    check(/^\d\d?\/\d\d?\/20\d\d$/.test(stamp)&&date&&(!posted||posted>=date)&&
     card.indexOf('lblRowBreakTitle')<links[0].index)
@@ -173,15 +175,17 @@ function vermont({b,html,clean,day,add,publishable}){
   seen.set(id,evidence)
   add('VT-'+id,title,due,'BidPreview.aspx?BidID='+id,buyer,posted,'',close)
  }
- check(count>0&&count<=50&&count===grid.match(/BidPreview\.aspx/gi)?.length&&
+ check(headings===grid.match(/\sid="lblRowBreakTitle"/gi)?.length&&count>0&&count<=50&&count===grid.match(/BidPreview\.aspx/gi)?.length&&
   count===grid.match(/lblOrganization/gi)?.length&&count===grid.match(/lblCloseDate/gi)?.length&&
   grid.match(/<table\b/gi)?.length===cards.length&&grid.match(/<\/table>/gi)?.length===cards.length+1)
+ return {uniqueEvents:seen.size,repeatedEvents:count-seen.size}
 }
 
 // Nebraska keeps current, pending award and historical rows on one page.
 // Only the first grid reports current opportunities. Its Opening column
 // is not a response deadline, even when the issuer prints a calendar day.
 function nebraska({b,html,day,clean,add,publishable}){
+ html=html.replace(/<!--[^]*?-->|<(script|style)\b[^>]*>[^]*?<\/\1>/gi,'')
  check(b.key==='neb'&&b.state==='NE'&&b.url==='https://das.nebraska.gov/materiel/bid-opportunities.html')
  const grids=[...html.matchAll(/<table\b[^>]*>([\s\S]*?)<\/table\s*>/gi)]
  const current=grids.filter(g=>clean(g[1].split(/<\/tr\s*>/i,1)[0])===
@@ -192,26 +196,35 @@ function nebraska({b,html,day,clean,add,publishable}){
   /In Process of Being Awarded \(No Longer Available For Bidding\)/i.test(clean(html.slice(grid.index+grid[0].length))))
  const rows=[...grid[1].matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr\s*>/gi)]
  check(rows.length>1&&rows.length<=501&&rows.length===grid[1].match(/<tr\b/gi)?.length)
- const seen=new Map()
+ // A lost opening <tr> leaves a complete set of orphan cells that
+ // the row iterator alone will skip. Check both sides of every boundary.
+ const body=grid[1].slice(rows[0].index+rows[0][0].length)
+ check(grid[1].match(/<\/tr\s*>/gi)?.length===rows.length&&
+  body.match(/<td\b/gi)?.length===9*(rows.length-1)&&body.match(/<\/td\s*>/gi)?.length===9*(rows.length-1))
+ const seen=new Map(),routes=new Set()
  const date=s=>/^\d{1,2}\/\d{1,2}\/(?:20)?\d\d$/.test(s)&&day(s)
  for(const [,row] of rows.slice(1)){
   const cells=[...row.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td\s*>/gi)].map(m=>m[1])
   check(cells.length===9&&row.match(/<td\b/gi)?.length===9)
   const [post,title,,stamp,type,,id,buyer,updated]=cells.map(clean)
   const links=[...cells[1].matchAll(/<a\b[^>]*?\shref\s*=\s*(["'])([^"']+)\1/gi)]
-  check(links.length===1)
+  check(links.length===1&&cells[1].match(/\shref\s*=/gi)?.length===1)
   const url=links[0][2].trim()
   check(/^\/materiel\/purchasing\/[^?#\\<>]+$/i.test(url)&&!/(?:^|\/)\.\.?(?:\/|$)|%(?:2e|2f|5c)/i.test(url))
   const posted=date(post),revision=date(updated),opening=stamp==='Continuous'?null:date(stamp)
   check(posted&&revision&&(stamp==='Continuous'||opening&&opening>=posted))
   check([title,id,buyer].every(x=>publishable(x)&&x.length<=145)&&type)
-  const evidence=JSON.stringify([title,url,posted,opening,type,buyer,revision])
-  if(seen.has(id)){check(seen.get(id)===evidence);continue}
-  seen.set(id,evidence)
+  const key=id.toUpperCase(),route=new URL(url,b.url).href
+  const evidence=JSON.stringify([id,title,route,posted,opening,type,buyer,revision])
+  if(seen.has(key)){check(seen.get(key)===evidence);continue}
+  check(!routes.has(route))
+  routes.add(route)
+  seen.set(key,evidence)
   if(/^Request for Information$|^RFI$/i.test(type))continue
   check(/^(Invitation to Bid|Request for Proposals?|Request for Qualifications?)$/i.test(type))
   add(id,title,null,url,buyer,posted,[revision,type,opening||stamp].join(' '),'','',{opening})
  }
+ return {uniqueEvents:seen.size,repeatedEvents:rows.length-1-seen.size}
 }
 
 // Arizona publishes a BPM code and a separate numeric process URL.

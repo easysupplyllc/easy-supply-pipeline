@@ -253,3 +253,24 @@ test('state table audits bind receipt, detail reference and match counts to the 
     [4,url.href+'#test'],[5,0],[8,'Opening 2:00 PM']])assert.throws(()=>run(notice.with(field,value)),undefined,key)
  }
 })
+test('Vermont close and Nebraska opening audits bind the printed event and route separately',()=>{
+ for(const key of ['vt','neb']){
+  const b=slots.find(x=>x.key===key),vt=key==='vt'
+  const source={key,status:'updated',checked:first,read:1,matches:1,pages:1,refreshed:1,
+   url:b.url,health:health(first,new URL(b.url).hostname)}
+  const url=new URL(vt?'BidPreview.aspx?BidID=123':'/materiel/purchasing/test.html',b.url).href
+  const notice=[vt?'VT-123':'NE-1',(vt?'':'Bid opening 2027-01-18 · ')+'Printed Tote Bags',
+   'Agency',vt?'2027-01-18':'',url,1,'','2026-12-22',vt?'1:00 PM':'']
+  const run=(row=notice)=>portalWindow(jurisdictionReport([source]),{version:1,blocks:[
+   {key,state:b.state,name:b.name,initial:false,stale:false,checked:first,omitted:0,rows:[row]}
+  ]},[source],{sources:[]},second).eventGrids[0]
+  assert.equal(run().status,'pending')
+  source.portalCapture={uniqueEvents:2,repeatedEvents:1,retrieval:'downloaded',validatorBound:false}
+  assert.equal(run().filtered,1)
+  for(const [field,value] of [[2,''],[4,url+'?extra=1'],[4,url.replace(b.url.split('/')[2],'example.org')],
+    [7,''],[8,'13:01 AM'],[3,vt?'':'2027-01-18'],vt?[0,'VT-124']:[1,'Bid opening 2027-02-29 · Test']])
+   assert.throws(()=>run(notice.with(field,value)),undefined,key)
+  source.portalCapture.repeatedEvents=vt?49:499
+  assert.throws(()=>run())
+ }
+})

@@ -300,7 +300,7 @@ test('Jacksonville State rejects partial, ambiguous or reused documents and pres
  assert.equal((await replay(jsu,jsuPage,last.data,'2027-01-10T06:00:00.000Z')).data.failure,'layout')
 })
 test('shared campus and district pages never carry a decision to a sibling code',()=>{
- for(const b of slots.filter(b=>['issuerOpenings','campusTable'].includes(b.format))){
+ for(const b of slots.filter(b=>['issuerOpenings','campusTable','hendersonSchools'].includes(b.format))){
   const row=id=>[id,'Custom Lanyards',b.name,'2027-01-11',b.url,1,'','','']
   const tracker=[{id:'ES-995',agency:b.name,code:'RFP-1001',choice:'pass',url:b.url,due:'2027-01-11',stage:'Active review'}]
   const rows=['RFP-1001','RFP-1002'].map(row)

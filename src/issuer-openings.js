@@ -1,8 +1,13 @@
+import {cassRoad,centralArkansas} from './posted-files.js'
 import {stMarys} from './st-marys-schools.js'
 import {education,corrections} from './idaho-notices.js'
 // Opening notices are useful for discovery, but do not establish a receipt
 // deadline. Bind each listing to the buyer page, never the contact/link cell.
 const issuers={
+ cassmi:['MI','Cass County Road Commission','https://casscoroadmi.gov/bids-equipment-for-sale/',
+  'Bids &amp; Equipment For Sale - Cass County Road Commission - Michigan',cassRoad],
+ ucaar:['AR','University of Central Arkansas','https://uca.edu/procurement/current-bids/',
+  'Current Bids, RFPs, and RFQs',centralArkansas],
  smcps:['MD',"St. Mary's County Public Schools",'https://www.smcps.org/page/purchasing/',
   'Purchasing | St. Mary&#x27;s County Public Schools',stMarys],
  pvdri:['RI','City of Providence','https://www.providenceri.gov/purchasing/openrfpsummary/',
@@ -218,6 +223,7 @@ function jacksonville(page,day,clean,today){
 export function issuerOpenings(b,html,add,at,day,clean,publishable,summaries){
  const [state,buyer,url,title,parse]=issuers[b.key]||[]
  check(state&&b.state===state&&b.name===buyer&&b.url===url&&b.limited===true)
+ if(b.key==='cassmi'||b.key==='ucaar')check(!b.site&&!b.fips&&Number.isFinite(Date.parse(at)))
  const page=html.replace(/<!--[^]*?-->|<(script|style)\b[^>]*>[^]*?<\/\1>/gi,'').replace(/>\s+</g,'><').replace(/\s+/g,' ').trim()
  check(page.endsWith('</html>')&&!/<template\b/i.test(page)&&page.includes('<title>'+title+'</title>'))
  if(b.key==='jsual'){
@@ -231,7 +237,7 @@ export function issuerOpenings(b,html,add,at,day,clean,publishable,summaries){
    page.includes('https://www.planetbids.com/portal/portal.cfm?CompanyID=24763"')&&page.includes('Paper RFPs will not be accepted.'))
  }else check(!/<base\b/i.test(page)&&page.split('rel="canonical"').length===2&&
   page.includes('<link rel="canonical" href="'+url+(b.key==='marshall'||b.key==='smcps'?'">':b.key==='pvdri'?'"/>':'" />')))
- const today=new Date(at).toLocaleDateString('sv-SE',{timeZone:b.key==='jsual'?'America/Chicago':state==='CA'?'America/Los_Angeles':state==='ID'?'America/Boise':'America/New_York'})
+ const today=new Date(at).toLocaleDateString('sv-SE',{timeZone:b.key==='jsual'||b.key==='ucaar'?'America/Chicago':state==='CA'?'America/Los_Angeles':state==='ID'?'America/Boise':'America/New_York'})
  const ids=new Set()
  for(const {id,label,opening,due,posted,revision,amended,close,summary} of parse(b.key==='smcps'?html:page,day,clean,today,date,section)){
   check(!ids.has(id)&&publishable(label)&&label.length<=135&&
