@@ -632,6 +632,21 @@
    "every": 16,
    "read": 1,
    "items": []
+  },
+  {
+   "key": "omuky",
+   "state": "KY",
+   "name": "Owensboro Municipal Utilities",
+   "url": "https://omu.org/bid-requests/",
+   "format": "owensboro",
+   "limited": true,
+   "checked": "2027-01-02T00:37:10.216Z",
+   "sourceHash": "108c599827c71f491031f3f58f7f7068feb06a77894b12f7f821180d59de941d",
+   "shard": 0,
+   "slot": 0,
+   "every": 16,
+   "read": 3,
+   "items": []
   }
  ],
  "seed": {
@@ -2524,6 +2539,48 @@
      "2026-12-21",
      "11:00 AM",
      "RI"
+    ]
+   ],
+   "omitted": 0
+  },
+  "omuky": {
+   "checked": "2027-01-02T00:37:10.216Z",
+   "rows": [
+    [
+     "27-01-005",
+     "RFP #27-01-005 Bollard and Asphalt Project",
+     "Owensboro Municipal Utilities",
+     "2027-02-02",
+     "https://omu.org/bid-request/27-01-005/",
+     0,
+     "",
+     "2026-12-22",
+     "",
+     "KY"
+    ],
+    [
+     "26-12-023",
+     "MOBILE COLUMN LIFT SYSTEM",
+     "Owensboro Municipal Utilities",
+     "2027-01-08",
+     "https://omu.org/bid-request/26-12-023/",
+     0,
+     "",
+     "2026-12-08",
+     "",
+     "KY"
+    ],
+    [
+     "26-11-020",
+     "RFP #26-11-020 OMU Activity Center Demolition & Site Restoration",
+     "Owensboro Municipal Utilities",
+     "2027-01-07",
+     "https://omu.org/bid-request/26-11-020/",
+     0,
+     "",
+     "2026-11-17",
+     "",
+     "KY"
     ]
    ],
    "omitted": 0

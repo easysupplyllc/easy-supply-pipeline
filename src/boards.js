@@ -1,3 +1,4 @@
+import {owensboro} from './owensboro.js'
 import {eastProvidence} from './east-providence.js'
 import {sdLettings} from './sd-lettings.js'
 import {portlandWater} from './portland-water.js'
@@ -439,6 +440,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked,summaries){
  else if(b.format==='njDpp')njDpp(b,html,add,at,day,clean,publishable,summaries)
  else if(b.format==='sdLettings')sdLettings(b,html,add,at,clean,publishable)
  else if(b.format==='eastProvidence')eastProvidence(b,html,add,at,day,clean,publishable,summaries)
+ else if(b.format==='owensboro')owensboro(b,html,add,at,day,clean,publishable)
  else if(b.format==='portlandWater')portlandWater(b,html,add,at,day,clean,publishable)
  else if(b.format==='uwProjects')uwProjects(b,html,add,at,day,clean,publishable)
  else if(b.format==='berkeleyCA')berkeleyCA(b,html,add,at,day,clean,publishable)
@@ -458,7 +460,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked,summaries){
  else if(b.format==='parkBids')parkBids(b,html,add,at,day,clean,publishable,summaries)
  else if(b.format==='campusTable')campusTable(b,html,add,at,day,clean,publishable,summaries)
  else if(b.format==='uky')uky(b,html,add,at,clean,day,publishable)
- else if(stateAdapters.has(b.format))metroRows=stateAdapters.get(b.format)({b,html,at,day,clean,add,eastern,publishable})
+ else if(stateAdapters.has(b.format))metroRows=stateAdapters.get(b.format)({b,html,at,day,clean,add,eastern,publishable,summaries})
  else if(b.format==='mnosp')minnesota(b,html,add,at)
  else if(b.format==='lapac')lapac(b,html,add,at,summaries)
  else if(b.format==='nyscr')reporterRows(b,html,add)

@@ -611,7 +611,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
  const nyPairs=reporterCopies(nyRows('nyscr'),nyRows('gc'),i=>recordFor(i,records))
  const primary=issuerIndex(),mirrors=new Map(),yearChecks=new Map()
  for(const s of sources)if(s.key!=='gc'){
-  if((s.key==='epri'||s.key==='sddot'||s.key==='nyscr'||s.key==='pwdme'||s.key==='berkeleyca')&&!observed(s))continue
+  if((s.key==='omuky'||s.key==='epri'||s.key==='sddot'||s.key==='nyscr'||s.key==='pwdme'||s.key==='berkeleyca')&&!observed(s))continue
   for(const i of [...(s.missing?.items||[]),...s.items])if(!i.esbdDates)primary.add(identity(s,i),i)
  }
  for(const s of sources)if(s.key==='gc')for(const i of s.items){
@@ -670,7 +670,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
   const owns=(i,r)=>i.state===r.state&&i.href===r.href&&i.buyer===r.buyer&&i.id===r.id
   const orphan=new Set(notices.filter(r=>!candidates.some(i=>owns(i,r)&&(!i.due||i.due>=today))))
   for(const i of candidates){
-   if(['epri','sddot','pwdme','berkeleyca','county21037','topekametro','okdot','wresa','worcesterma','county24510'].includes(s.key)&&s.health?.condition==='initial')continue
+   if(['omuky','epri','sddot','pwdme','berkeleyca','county21037','topekametro','okdot','wresa','worcesterma','county24510'].includes(s.key)&&s.health?.condition==='initial')continue
    if(njCopies.has(i)||s.key==='scmore'&&scMirrors.has(i)||nyPairs.has(i)||iaPairs.has(i)||cityIndex.has(i)||s.key==='uconn'&&campus.has(i))continue
    const impacs=iaTwins.get(i)
    if(impacs)mirrors.set(i,impacs.href)
@@ -982,6 +982,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
     job.note='SDDOT letting '+i.opening+'. Match the PCN and check combination bids, prequalification, addenda and the separate response deadline. Bid files require SDEBS login.'
    }
    if(s.key==='epri'&&type==='screen')jobs.at(-1).note='Verify the closing time, delivery address and latest addenda on the city solicitation.'
+   if(s.key==='omuky'&&type==='screen')jobs.at(-1).note='Check the OMU bid page for the exact receipt time, addenda and any change to the deadline.'
    if(s.key==='pwdme'&&type==='screen')jobs.at(-1).note='Confirm receipt time, site meetings and addenda on the district notice. Check for a separate supply lot.'
    if(s.key==='berkeleyca'&&type==='screen')jobs.at(-1).note='City cutoff 2:00 PM Pacific. Verify the spec number, addenda, delivery sites and whether supplies can be bid separately from equipment.'
    if(s.key==='topekametro'&&type==='screen')jobs.at(-1).note='Match the TO number on Open RFPs. Verify appendices, updates and the local cutoff before sourcing.'
@@ -1060,6 +1061,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
    if(s.key==='esuhsd'&&jobs.at(-1).type==='screen')jobs.at(-1).note='Check the receipt time, time zone, addenda and lot rules in PlanetBids. Paper responses are excluded.'
    if(response)jobs.at(-1).note=response.utc?'Verify the IDOA response time and amendments before relying on this listing.':
     'The printed time conflicts with Eastern clock rules. Verify the response deadline with IDOA.'
+   if(response&&i.rev?.startsWith('IDOA '))jobs.at(-1).note='IDOA listing changed. Recheck the agency, requirements and bid documents. '+jobs.at(-1).note
    if(s.key==='iddop'&&/^(?:Estimated post 20\d\d-\d\d-\d\d · )?(?:Tentative close 20\d\d-\d\d-\d\d|Planning only)$/.test(i.rev))
     jobs.at(-1).note=i.rev+'. Forecast only. Check IPRO for release, deadline and amendments.'
    if(s.key==='idjc')jobs.at(-1).note='Check IPRO for the quote cutoff, site visits and addenda. RSVP dates are separate.'

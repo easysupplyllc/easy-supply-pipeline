@@ -1,7 +1,9 @@
+import {indianaEvent} from '../public/indiana.js'
 // Compact per-listing rows, separate from the import queue. Ordinary removal history lasts 30 days.
 import {easternCutoff} from '../public/cutoff.js'
 import {bostonDue,preserveIndexDates,preserveCounty,countyListing,marylandSubject} from '../public/notice-key.js'
 function key([id,label,buyer,due,href,,,posted,,state],versions=false){
+ if(indianaEvent({id,href}))return JSON.stringify([id,href])
  if(href?.startsWith('https://bidauthor.com/bid/'))return JSON.stringify([id,buyer,href,state||'US'])
  if(!countyListing({id,href})&&!marylandSubject({id,label,buyer,href,state}))return JSON.stringify([id,buyer,href])
  return JSON.stringify(versions?[id,buyer,href,label,due,posted]:[id,buyer,href,label])

@@ -1,3 +1,4 @@
+import {indianaEvent} from './indiana.js'
 // Apply only when an exact identifier, jurisdiction and deadline agree.
 export function noticeKey(id,state,due,label){
  const key=String(id||'').toUpperCase().replace(/^(?:IFB|RFP|RFQ|RFB)\s+#?/,'').replace(/[^A-Z0-9]/g,'')
@@ -100,6 +101,7 @@ export function retainedIndexDate(due,today){
 export const montgomeryUrl='https://data.montgomerycountymd.gov/resource/eeq6-nnwe.json?$select=number,description,issuancedate,closingdate,department,type,status&$where=status%3D%27Active%27&$limit=500'
 export const countyListing=({id,href})=>/^\d{7}$/.test(id)&&href===montgomeryUrl+'&number='+id
 export function listingIdentity(i){
+ if(indianaEvent(i))return JSON.stringify([i.id,i.href])
  const key=[i.event||i.id,i.buyer]
  if(i.href?.startsWith('https://bidauthor.com/bid/'))key.push(i.state||'US')
  if(/ · verify issuer$/.test(i.buyer))key.push(i.href)

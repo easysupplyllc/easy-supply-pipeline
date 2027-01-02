@@ -4,7 +4,7 @@ import {indianaBoard} from '../public/indiana.js'
 function check(ok){if(!ok)throw Error('layout')}
 // Training events on the same page also have times. Scope to the IDOA
 // response grid. Do not retain descriptions, contact fields or file URLs.
-function indiana({b,html,clean,day,add,publishable}){
+function indiana({b,html,clean,day,add,publishable,summaries}){
  check(b.key==='in'&&b.state==='IN'&&b.url===indianaBoard)
  const split=html.split(/<table\b[^>]*\sid="events-table"[^>]*>/i)
  check(split.length===2&&/<\/table>/i.test(split[1]))
@@ -20,10 +20,14 @@ function indiana({b,html,clean,day,add,publishable}){
   check(cells.shift()===''&&cells.length===6&&cells[5].endsWith('</tr>'))
   cells[5]=cells[5].slice(0,-5)
   check(cells.every(c=>/^[\s\S]*<\/td>\s*$/i.test(c)&&!/<\/?(?:tr|table)\b/i.test(c)&&c.split(/<\/td>/i).length===2))
-  const [title,buyer,id,,stamp]=cells.map(clean)
+  const [title,buyer,id,description,stamp]=cells.map(clean)
   const label=title.replace(/ Bid Documents$/,'')
   check(/^\d{15}$/.test(id)&&publishable(label)&&publishable(buyer))
-  if(title!==label){
+  // The title can also link to a general bidder profile. Bind only the
+  // event's document marker and reject hidden or relabelled packet links.
+  const documents=title!==label
+  check((cells[0].match(/\/idoa\/proc\/solicitations\/files\//gi)||[]).length===Number(documents))
+  if(documents){
    const files=[...cells[0].matchAll(/<a\s+href="([^"]+)">Bid Documents<\/a>/gi)]
    check(files.length===1&&files[0][1]==='/idoa/proc/solicitations/files/'+id+'.zip')
   }
@@ -31,11 +35,14 @@ function indiana({b,html,clean,day,add,publishable}){
   check(m&&day(m[1]))
   // A repeated event is safe only when its visible fields and
   // document association agree. Never let the last copy win.
-  const evidence=JSON.stringify([title,buyer,stamp])
+  const summary=JSON.stringify([buyer,documents,description])
+  const evidence=JSON.stringify([title,stamp,summary])
   if(seen.has(id)){check(seen.get(id)===evidence);continue}
   seen.set(id,evidence)
+  summaries?.set(id,summary)
   add(id,label,day(m[1]),null,buyer,null,'',m.slice(2).join(' '))
  }
+ return {uniqueEvents:seen.size,repeatedEvents:rows.length-seen.size}
 }
 
 // The Asana report can list anticipated dates long before IPRO opens.

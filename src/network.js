@@ -161,6 +161,14 @@ const alternating=new Map([['gc11',1],['gc20',9],['gc13',3],['gc129',11],['gc9',
  // index phase and alternate it with Boise housing authority notices.
  ['gc148',2]])
 slots.push(...expansion.map(scopedBoard),...platforms.map(b=>b.key==='syndication'?{...b,every:2}:alternating.has(b.key)?{...b,slot:alternating.get(b.key),every:16}:b),...countyBoards.boards.map(scopedBoard),...stateBoards.boards,...deadlineBoards.boards,...campusBoards.boards,uk.board,...campusTables.boards,parks.board,...openings.boards)
+// Frisco had no notices at admission or on Jan 1 at 16:47 UTC.
+// Keep its last phase. OMU uses the other half on the same shard.
+{
+ const city=slots.find(b=>b.key==='city227'),utility=slots.find(b=>b.key==='omuky')
+ if(city.shard!==0||city.slot!==8||city.every||city.format!=='civic'||city.read!==0||
+    utility.shard!==0||utility.slot!==0||utility.every!==16)throw Error('Review OMU rotation')
+ city.every=16
+}
 // Empty municipal boards retain their latest phases. Alternate
 // with active issuers on the same shards without any extra requests.
 for(const [prior,next] of [['uslincolnri','epri'],['usnewarkde','pwdme'],['uscityofwasilla','uwprojects'],['usmilfordde','berkeleyca'],['uslmpd','county21037'],['usosagecityks','topekametro'],['board23','okdot'],['usbillerica','worcesterma'],['uscapitolheightsmd','county24510'],['usgreenacresfl','tntech'],['board29','meridianmi'],['board3','hutchks'],['board9','fargond'],['city103','sandpoint'],['uslighthousepointfl','miamibeach'],['uspinetoplakesideaz','wlu']]){
@@ -628,7 +636,8 @@ const countedCivic=b=>b.format==='civic'&&b.countedGrid===true
 // use these validators. Always include the reviewed scope and URL.
 const stateKeys=new Set(Object.values(stateFeeds).flat())
 const conditionalFormats=new Set(['az','bso','in','ne','pa','wa','vt','jaggaer','arosp','nyogs','nyscr'])
-const eventCounts=b=>b.format==='jaggaer'||b.format==='az'
+const eventCounts=b=>b.format==='jaggaer'||b.format==='az'||b.format==='in'
+const eventVersion=b=>b.format==='in'?3:1
 const portalPair=b=>stateKeys.has(b.key)&&conditionalFormats.has(b.format)
 // The same instant can cover several pages. A validator belongs
 // to one URL and both halves of that page, including independent losses
@@ -1158,11 +1167,11 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
   // Older PA snapshots omit extensions and report amendment as start.
   // A legacy grid could split one ID across the register and screens.
   // Collect the new event counts during the next scheduled full read.
-  const filterVersion=eventCounts(b)&&portalPair(b)?1:b.key==='in'&&b.format==='in'||b.key==='wa'&&b.format==='wa'?2:
+  const filterVersion=eventCounts(b)&&portalPair(b)?eventVersion(b):b.key==='wa'&&b.format==='wa'?2:
    (b.key==='vt'&&b.format==='vt'||b.key==='neb'&&b.format==='ne'||b.key==='pa'&&b.format==='pa'||b.key==='nyscr'&&b.format==='nyscr'||b.key==='bfwestada'&&b.format==='bonfire'||b.format==='gc'&&['gc10','gc26','gc299','gc23','gc249'].includes(b.key))?1:null
   const conditional=(!filterVersion||prev?.filterVersion===filterVersion)&&
    b.format!=='countyPage'&&b.format!=='buyNet'&&b.format!=='fairfaxVa'&&b.key!=='bflouisvilleky'&&b.format!=='laDpw'&&b.format!=='alamedaCa'&&b.format!=='johnstonNc'&&b.format!=='jeffersonAl'&&b.format!=='sedgwickKs'&&b.format!=='portageOh'&&b.format!=='countyOpen'&&b.format!=='milwaukeeWi'&&b.format!=='charlotteFl'&&b.format!=='baldwinAl'&&b.format!=='cumberlandNj'&&b.format!=='schenectadyNy'&&b.format!=='henricoVa'&&b.format!=='westchesterNy'&&b.format!=='cameronTx'&&b.format!=='lawrencePa'&&b.format!=='ulsterNy'&&b.format!=='newberrySc'&&b.format!=='chesterfieldSc'&&b.format!=='passaic'&&b.format!=='sullivanNy'&&b.format!=='worcesterMd'&&b.format!=='kentMd'&&b.format!=='sussexDe'&&b.format!=='mnosp'&&b.format!=='howard'&&b.format!=='highland'&&b.format!=='anderson'&&b.format!=='clermont'&&b.format!=='lakeOhio'&&b.format!=='summitOhio'&&b.format!=='lapac'&&b.format!=='clarkRfp'&&b.format!=='skagit'&&b.format!=='miami'&&b.format!=='summit'&&b.format!=='ocean'&&b.format!=='sdLettings'&&b.format!=='salem'&&(b.format!=='tx'||!prev?.retryAt&&!prev?.failures&&prev?.pageLinks?.confirmed===pageNumber(b)&&identifiedPage(prev||{})&&Number.isSafeInteger(prev.listed)&&prev.listed>=Math.max(1,prev.read))&&
-   b.format!=='ak'&&b.format!=='wayneResa'&&b.format!=='beachCalendar'&&b.format!=='franklinKy'&&b.format!=='stLouis'&&b.format!=='alBuilds'&&b.format!=='ilCdb'&&b.format!=='maDsb'&&b.format!=='idDpw'&&b.format!=='moFmdc'&&b.format!=='msDfa'&&b.format!=='njDpp'&&b.format!=='campbellKy'&&b.format!=='uwProjects'&&b.format!=='eastProvidence'&&b.format!=='portlandWater'&&b.format!=='berkeleyCA'&&b.format!=='topeka'&&b.format!=='okdot'&&b.format!=='baltimore'&&b.format!=='worcester'&&b.format!=='harfordSchools'&&b.format!=='wichita'&&b.format!=='hutchinson'&&b.format!=='boiseHousing'&&b.format!=='cityBids'&&b.format!=='memphis'&&b.format!=='waterBoard'&&b.format!=='issuerOpenings'&&b.format!=='parkBids'&&b.format!=='campusTable'&&b.format!=='aloha'&&(!websDay||prev?.websDay===websDay)&&b.format!=='idDop'&&b.format!=='uky'&&b.format!=='ion'&&canRevalidate(prev,at)&&(!b.referral||prev.confirmedUrl===url)&&url===b.url&&
+   b.format!=='ak'&&b.format!=='wayneResa'&&b.format!=='beachCalendar'&&b.format!=='franklinKy'&&b.format!=='stLouis'&&b.format!=='alBuilds'&&b.format!=='ilCdb'&&b.format!=='maDsb'&&b.format!=='idDpw'&&b.format!=='moFmdc'&&b.format!=='msDfa'&&b.format!=='njDpp'&&b.format!=='campbellKy'&&b.format!=='uwProjects'&&b.format!=='eastProvidence'&&b.format!=='owensboro'&&b.format!=='portlandWater'&&b.format!=='berkeleyCA'&&b.format!=='topeka'&&b.format!=='okdot'&&b.format!=='baltimore'&&b.format!=='worcester'&&b.format!=='harfordSchools'&&b.format!=='wichita'&&b.format!=='hutchinson'&&b.format!=='boiseHousing'&&b.format!=='cityBids'&&b.format!=='memphis'&&b.format!=='waterBoard'&&b.format!=='issuerOpenings'&&b.format!=='parkBids'&&b.format!=='campusTable'&&b.format!=='aloha'&&(!websDay||prev?.websDay===websDay)&&b.format!=='idDop'&&b.format!=='uky'&&b.format!=='ion'&&canRevalidate(prev,at)&&(!b.referral||prev.confirmedUrl===url)&&url===b.url&&
    (b.format!=='bonfire'||bonfireReusable(b,prev,records,at))
   const headers=conditional?{'If-None-Match':prev.etag}:{}
   const res=await request(url,headers)
@@ -1223,7 +1232,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
   }
   diagnostic.stage='parser'
   let oceanRows
-  const summaries=b.format==='eastProvidence'||b.format==='wayneResa'||b.format==='franklinKy'||b.format==='beachCalendar'||b.format==='alBuilds'||b.format==='ilCdb'||b.format==='idDpw'||b.format==='moFmdc'||b.format==='msDfa'||b.format==='njDpp'||b.format==='lapac'||b.format==='fairfaxVa'||['county21037','topekametro','okdot','county24510','hcpsmd','wichitaks','hutchks','meridianmi','bcha','tnmata','jsual','esuhsd','kean','msumi','marshall','ums','truman','iu','usao','boise','uconn','msstate','usm','kentstate','harper','hsu','ualr','ilnpd','idsde','idjc','mht','pvdri','smcps','waubonsee','cwi','wlu','uofl','tntech','uncsystem'].includes(b.key)?new Map():undefined
+  const summaries=b.format==='in'||b.format==='eastProvidence'||b.format==='wayneResa'||b.format==='franklinKy'||b.format==='beachCalendar'||b.format==='alBuilds'||b.format==='ilCdb'||b.format==='idDpw'||b.format==='moFmdc'||b.format==='msDfa'||b.format==='njDpp'||b.format==='lapac'||b.format==='fairfaxVa'||['county21037','topekametro','okdot','county24510','hcpsmd','wichitaks','hutchks','meridianmi','bcha','tnmata','jsual','esuhsd','kean','msumi','marshall','ums','truman','iu','usao','boise','uconn','msstate','usm','kentstate','harper','hsu','ualr','ilnpd','idsde','idjc','mht','pvdri','smcps','waubonsee','cwi','wlu','uofl','tntech','uncsystem'].includes(b.key)?new Map():undefined
   const capture=b.format==='syndication'?rows=>{
    secondaryRows=rows
    if(log)log(rows)
@@ -1240,7 +1249,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
   const next=parseBoard(b,body,false,b.format==='ocean'?rows=>{oceanRows=rows}:capture,at,summaries)
   // Renew screening after text edits without retaining a description
   // or exposing any of its contact details in the source snapshot.
-  const earlier=b.format==='lapac'?new Map(prior.items.map(i=>[i.id,i])):null
+  const earlier=b.format==='lapac'||b.format==='in'?new Map(prior.items.map(i=>[i.id,i])):null
   if(summaries)for(const item of next.items){
    if(earlier&&!summaries.has(item.id))throw Error('layout')
    const bytes=new TextEncoder().encode(summaries.get(item.id))
@@ -1250,6 +1259,13 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
     // Establish a baseline without reopening unchanged legacy reviews.
     // Keep the change stamp through unrelated rotations and reversions.
     const before=earlier.get(item.id)
+    if(b.format==='in'){
+     // A title and response time can stay fixed through an IDOA
+     // requirements change. Keep only the digest and last change time.
+     item.idoaDigest=digest
+     if(before&&(before.idoaDigest||before.buyer!==item.buyer))item.rev=before.idoaDigest===digest?before.rev:'IDOA '+at
+     continue
+    }
     item.lapacDigest=digest
     if(before?.lapacDigest&&before.lapacDigest!==digest)item.lapacAt=at
     else if(before?.lapacAt)item.lapacAt=before.lapacAt
@@ -2078,9 +2094,9 @@ export function combine(boards,now,details=false){
    if(eventCounts(b)){
     const e=b.eventGrid
     s.portalCapture.uniqueEvents=null
-    if(checked&&health.condition==='current'&&b.filterVersion===1&&(!b.unchanged||validatorBound)&&
+    if(checked&&health.condition==='current'&&b.filterVersion===eventVersion(b)&&(!b.unchanged||validatorBound)&&
        Number.isSafeInteger(e?.uniqueEvents)&&e.uniqueEvents>=b.read&&b.read>0&&
-       Number.isSafeInteger(e.repeatedEvents)&&e.repeatedEvents>=0&&e.uniqueEvents+e.repeatedEvents<=100){
+       Number.isSafeInteger(e.repeatedEvents)&&e.repeatedEvents>=0&&e.uniqueEvents+e.repeatedEvents<=(b.format==='in'?500:100)){
      s.portalCapture.uniqueEvents=e.uniqueEvents
      s.portalCapture.repeatedEvents=e.repeatedEvents
     }

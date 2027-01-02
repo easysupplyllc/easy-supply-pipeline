@@ -599,7 +599,7 @@ export function prepare(data,now=new Date()){
     }
     if(esbdDates)continue
    }
-   if((b.key==='epri'||b.key==='sddot'||b.key==='berkeleyca'||b.key==='pwdme')&&(b.initial||b.stale))continue
+   if((b.key==='omuky'||b.key==='epri'||b.key==='sddot'||b.key==='berkeleyca'||b.key==='pwdme')&&(b.initial||b.stale))continue
    primary.add(noticeKey(id,state,due,label),{buyer,href,label,id,state,due,posted,close:clock,missingSince:removed,
     feed:b.key,initial:b.initial,stale:b.stale,omitted:b.omitted},state==='TX'&&esbdLink(href))
   }
@@ -802,7 +802,7 @@ export function prepare(data,now=new Date()){
    indianaClock({id,href:url,due,close:clock})
   const listingPhase=response&&!owner&&!response.utc?'Verify date':
    response&&!owner&&Date.parse(response.utc)<=now.getTime()?'Expired':
-   phase(due,removed,wall(state,b.key==='tntech'&&state==='TN'?regions.Central:b.key==='sandpoint'&&state==='ID'?regions.Pacific:undefined),texas(b)||['vt','ia','jgDASIowa','boston','miamibeach'].includes(b.key)?undefined:localOrder?localClock:clock)
+   phase(due,removed,wall(state,b.key==='tntech'&&state==='TN'||b.key==='omuky'&&state==='KY'?regions.Central:b.key==='sandpoint'&&state==='ID'?regions.Pacific:undefined),texas(b)||['vt','ia','jgDASIowa','boston','miamibeach'].includes(b.key)?undefined:localOrder?localClock:clock)
   // A local board or search index can also match the held project.
   // Its removal, revised day or earlier close must not hide the
   // decision. An elapsed decision cannot reopen on a later local close.

@@ -36,7 +36,7 @@ function fixture(t,key,body){
   restore:snapshot=>{db=structuredClone(snapshot)},
   get header(){return calls.at(-1)},
   async run(n,mode='auto'){
-   stamp=new Date(Date.parse(key==='az'?'2027-01-02T00:47:54Z':key==='wa'?'2027-01-01T15:47:54Z':'2027-01-01T13:47:54Z')+n*28800000).toISOString()
+   stamp=new Date(Date.parse(key==='in'?'2027-01-02T06:47:54Z':key==='az'?'2027-01-02T00:47:54Z':key==='wa'?'2027-01-01T15:47:54Z':'2027-01-01T13:47:54Z')+n*28800000).toISOString()
    interrupt=mode==='interrupt'
    reply=()=>mode==='error'?new Response(null,{status:503}):
     calls.at(-1)||mode==='unexpected'?new Response(null,{status:304}):new Response(body,{headers:{etag:'"issuer"'}})
@@ -164,5 +164,27 @@ test('Arizona event proof and detail route belong to the same full read before a
   assert.equal(f.header,undefined)
   assert.equal(fresh.source.portalCapture.retrieval,'downloaded')
   assert.deepEqual(fresh.archive.rows.filter(r=>!r[6]),initial.archive.rows)
+ }
+})
+test('IDOA validator binds screen description evidence, event count and register to the same read',async t=>{
+ const f=fixture(t,'in','<table id="events-table"><thead><tr><th>Event Name</th><th>Agency</th><th>Event ID</th>'+
+  '<th>Event Description</th><th>Response Due By</th><th>Contact</th></tr></thead>'+
+  '<tr><td>Trash bags</td><td>Admin</td><td>000123000123456</td><td>100 per case</td>'+
+  '<td>1/29/2027 2:00:00 PM EST</td><td></td></tr></table>')
+ const a=await f.run(0),snapshot=f.db
+ assert.match(a.board.items[0].idoaDigest,/^[a-f0-9]{64}$/)
+ const b=await f.run(1)
+ assert.equal(b.source.portalCapture.retrieval,'revalidated')
+ assert.equal(b.source.portalCapture.uniqueEvents,1)
+ assert.deepEqual(b.board.items,a.board.items)
+ for(const mutate of [(b,d)=>d.rows[0][2]='Other',b=>delete b.items[0].idoaDigest,
+  b=>b.eventGrid.repeatedEvents++,b=>b.filterVersion=2]){
+  const copy=structuredClone(snapshot)
+  mutate(copy.get('board:in'),copy.get('dir:in'))
+  f.restore(copy)
+  const repaired=await f.run(1)
+  assert.equal(f.header,undefined)
+  assert.equal(repaired.source.portalCapture.retrieval,'downloaded')
+  assert.deepEqual(repaired.archive.rows.filter(r=>!r[6]),a.archive.rows)
  }
 })

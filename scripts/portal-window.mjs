@@ -5,6 +5,7 @@ import {readFileSync} from 'node:fs'
 import {createHash} from 'node:crypto'
 import {pathToFileURL} from 'node:url'
 import {texasFrame} from './texas-audit.mjs'
+import {indianaClock} from '../public/indiana.js'
 import {listingDay} from '../src/backlog.js'
 import {slots} from '../src/network.js'
 import marketSeed from '../src/market-start.json' with {type:'json'}
@@ -94,21 +95,23 @@ function eventEvidence(board,block,ob,rows){
   return {key:board.key,status:'pending'}
  }
  const {uniqueEvents,repeatedEvents,retrieval,validatorBound}=proof
- const az=board.format==='az',routes=new Set()
- check(block.name===board.name&&(az||block.platform==='JAGGAER')&&
+ const az=board.format==='az',idoa=board.format==='in',routes=new Set()
+ check(block.name===board.name&&(az||idoa||block.platform==='JAGGAER')&&
   typeof validatorBound==='boolean'&&(retrieval==='downloaded'||retrieval==='revalidated'&&validatorBound)&&
   Number.isSafeInteger(uniqueEvents)&&uniqueEvents>=rows.length&&
-  Number.isSafeInteger(repeatedEvents)&&repeatedEvents>=0&&uniqueEvents+repeatedEvents<=100)
+  Number.isSafeInteger(repeatedEvents)&&repeatedEvents>=0&&uniqueEvents+repeatedEvents<=(idoa?500:100))
  const ids=new Set()
  let matches=0
  for(const [id,,buyer,due,url,fit,,posted,clock,state] of rows){
   const key=id.trim().toUpperCase()
-  if(az){
+  if(idoa){
+   check(!state&&!posted&&buyer.trim()&&indianaClock({id,href:url,due,close:clock}))
+  }else if(az){
    check(/^BPM\d+$/.test(id)&&!state&&!clock&&posted&&!routes.has(url)&&
     /^https:\/\/app\.az\.gov\/page\.aspx\/en\/bpm\/process_manage_extranet\/[1-9]\d*$/.test(url))
    routes.add(url)
   }else check(url===board.url&&state===board.state&&/^(?:0?[1-9]|1[012]):[0-5]\d [AP]M$/.test(clock))
-  check(key&&!ids.has(key)&&buyer===board.name&&
+  check(key&&!ids.has(key)&&(idoa||buyer===board.name)&&
    stamp(due+'T00:00:00.000Z')&&(!posted||stamp(posted+'T00:00:00.000Z')&&posted<=due)&&
    [0,1].includes(fit))
   ids.add(key)
@@ -183,7 +186,7 @@ export function portalWindow(report,directory,coverage,markets,at,prior){
      continue
     }
     check(rows.length>0&&ob.read===rows.length)
-    if(b.format==='jaggaer'||b.format==='az')eventGrids.push(eventEvidence(b,block,ob,rows))
+    if(b.format==='jaggaer'||b.format==='az'||b.format==='in')eventGrids.push(eventEvidence(b,block,ob,rows))
     // Hash literal register evidence before applying date filters. A local
     // midnight rollover alone must never look like an issuer edit.
     const item=fingerprint(state,b,block,rows)
