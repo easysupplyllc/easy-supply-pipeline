@@ -20,7 +20,8 @@ const f=feeds.find(x=>x.key==='ia')
 const read=(rows=[listing],patch={},capture)=>extract(f,JSON.stringify({sEcho:1,iTotalRecords:rows.length,aaData:rows,...patch}),capture)
 const original=read().items[0]
 const other={...original,href:impacs,buyer:'Iowa IMPACS · JAGGAER',state:'IA',rev:'1/6/2027, 12:59 PM CST'}
-const source=(key,item)=>({key,checked:at,read:1,status:'updated',health:{condition:'current',stale:false},items:[item]})
+const source=(key,item)=>({key,checked:at,read:1,status:'updated',pages:1,refreshed:1,
+ health:{condition:'current',stale:false,lastAttempt:at,lastSuccess:at,failures:0,manualHold:false,retryAt:null},items:[item]})
 const sources=()=>[source('ia',original),source('jgDASIowa',other)]
 const directory=src=>({tracker:[],version:1,blocks:src.map(s=>({
  key:s.key,name:s.key==='ia'?'Iowa DAS':other.buyer,state:'IA',initial:false,stale:false,
@@ -94,9 +95,11 @@ test('a conflict, removal, decision, incomplete view or hold cannot certify a sh
   assert.equal(pairs(blocks),0,JSON.stringify(patch))
   if(!patch.missingSince&&!patch.groups)assert.equal((await run(changed)).total,2)
  }
- for(const patch of [{manualHold:true},{stale:true},{failures:1},{retryAt:at},{condition:'initial'}]){
+ for(const patch of [{manualHold:true},{stale:true},{failures:1},{retryAt:at},{condition:'initial'},{lastSuccess:null},{lastAttempt:null}]){
   const rows=structuredClone(src)
   Object.assign(rows[1].health,patch)
-  assert.ok(!(await run(rows)).jobs.some(j=>j.mirror===impacs))
+  const jobs=(await run(rows)).jobs
+  assert.ok(!jobs.some(j=>j.mirror===impacs))
+  assert.deepEqual(jobs.map(j=>j.feed),['ia'])
  }
 })

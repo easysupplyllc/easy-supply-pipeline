@@ -1,4 +1,3 @@
-import {stateFeeds} from './state-sources.js'
 import {eastReceipt} from './east-providence.js'
 import {wichitaClock} from './wichita.js'
 import {franklinClock} from './franklin-ky.js'
@@ -24,7 +23,7 @@ import {bostonDue,scClock,alaskaDateConflict,washingtonDetail,washingtonRecord,b
 import {fitScore,uconnPair,cityMirrors,sparcMirrors,districtMirrors,beachDetail,paReceipt,vermontReceipt} from '../public/trades.js'
 import {screening} from './screening.js'
 import {issuerClock} from './issuer-clock.js'
-import {network,slots,texasChecks,texasDepartures,savedWashington,buyerTimes,aliasNotices} from './network.js'
+import {network,requiresObservation,localRegister,currentRegister,slots,texasChecks,texasDepartures,savedWashington,buyerTimes,aliasNotices} from './network.js'
 import {workSources} from './market-store.js'
 import {recordFor} from './review.js'
 import {watch,targets,requiresReview} from './market-watch.js'
@@ -34,15 +33,6 @@ import updates from './updates.json' with {type:'json'}
 
 const lapacBoards=new Map(slots.filter(s=>s.format==='lapac').map(s=>[s.key,s.url]))
 const ion=new Map(slots.filter(s=>s.format==='ion').map(s=>[s.key,s]))
-// Retain outage evidence for linked projects. A held state exchange
-// must neither suppress another issuer nor start a fresh supply review.
-const stateExchanges=new Set(slots.filter(b=>['az','mnosp','bso','arosp','aloha','ne','vt'].includes(b.format)&&stateFeeds[b.state]?.includes(b.key)).map(b=>b.key))
-const localRegister=new Set(['county26085','enfieldnh','derrynh','newtonks','randwv','fdlwi','county20103','dovernh','ctdot','ucaar','cassmi'])
-const requiresObservation=key=>stateExchanges.has(key)||localRegister.has(key)
-function currentRegister(s){
- const h=s.health
- return observed(s)&&h&&!h.manualHold&&!h.failures&&!h.retryAt&&h.lastSuccess===s.checked&&h.lastAttempt===s.checked
-}
 // combine() can expose a seed as updated until the first attempt.
 // Never use a seed to suppress a secondary notice or reopen a cutoff.
 function observed(s){
@@ -601,7 +591,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
  const iaRows=key=>{
   const s=sources.find(s=>s.key===key)
   if(!s?.health||!observed(s)||s.health.manualHold||s.health.retryAt||s.health.failures||
-     s.missing?.overflow||!recentIowa(key,s.checked,at))return []
+     requiresObservation(key)&&!currentRegister(s)||s.missing?.overflow||!recentIowa(key,s.checked,at))return []
   return [...s.items,...(s.missing?.items||[])].map(row=>({...row,row,state:row.state??'IA',
    fit:JSON.stringify(row.groups)}))
  }
@@ -682,7 +672,7 @@ export async function plan(sources,docs,choices,records,now,receipts={}){
   const owns=(i,r)=>i.state===r.state&&i.href===r.href&&i.buyer===r.buyer&&i.id===r.id
   const orphan=new Set(notices.filter(r=>!candidates.some(i=>owns(i,r)&&(!i.due||i.due>=today))))
   for(const i of candidates){
-   if((localRegister.has(s.key)||['county08031','hcsky','opks','omuky','epri','sddot','pwdme','berkeleyca','county21037','topekametro','okdot','wresa','worcesterma','county24510'].includes(s.key))&&s.health?.condition==='initial')continue
+   if((localRegister(s.key)||['county08031','hcsky','opks','omuky','epri','sddot','pwdme','berkeleyca','county21037','topekametro','okdot','wresa','worcesterma','county24510'].includes(s.key))&&s.health?.condition==='initial')continue
    if(njCopies.has(i)||s.key==='scmore'&&scMirrors.has(i)||nyPairs.has(i)||iaPairs.has(i)||cityIndex.has(i)||s.key==='uconn'&&campus.has(i))continue
    const impacs=iaTwins.get(i)
    if(impacs)mirrors.set(i,impacs.href)

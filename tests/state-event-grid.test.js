@@ -75,3 +75,33 @@ test('no partial, empty, wrong-state, cross-tenant or impossible date refresh ca
  assert.deepEqual(repaired.headers,{})
  assert.equal(repaired.source.portalCapture.uniqueEvents,1)
 })
+
+test('state exchange outages cannot reuse retained or seed listings as fresh screening evidence',async()=>{
+ for(const b of boards){
+  const html=title(b)+a+a
+  const first=await run(b,html)
+  const jobs=async(s,r={})=>(await plan([s],{records:[]},[],[],s.health.lastAttempt||at,r)).jobs
+  const [job]=await jobs(first.source)
+  assert.equal(job.type,'screen')
+  const failed=await run(b,html.replace('3:00 PM','4:00 PM'),first.data,later)
+  assert.equal(failed.data.failure,'layout')
+  assert.deepEqual(failed.data.items,first.data.items)
+  assert.deepEqual(await jobs(failed.source),[],b.key)
+  assert.equal(failed.source.freshForScreening,false)
+  assert.equal(first.source.freshForScreening,true)
+  for(const patch of [{manualHold:true},{retryAt:later},{lastSuccess:later},{lastAttempt:null},{stale:true},{failures:1}])
+   assert.deepEqual(await jobs({...first.source,health:{...first.source.health,...patch}}),[])
+  const [seed]=combine([{...b,items:first.data.items}],Date.parse(at),true)
+  assert.equal(seed.freshForScreening,false)
+  assert.deepEqual(await jobs(seed),[])
+  const until={[job.key]:'2027-01-04T00:00:00.000Z'}
+  for(const [body,n] of [[html,0],[html.replaceAll('3:00 PM','4:00 PM'),1]]){
+   const next=await run(b,body,failed.data,'2027-01-02T14:47:55.000Z')
+   assert.equal(next.source.freshForScreening,true)
+   assert.equal((await jobs(next.source,until)).length,n)
+   const [standard]=combine([{...b,...next.data}],Date.parse(next.data.checked))
+   assert.equal(Object.hasOwn(standard,'freshForScreening'),false)
+   assert.deepEqual(await jobs(standard),await jobs(next.source))
+  }
+ }
+})

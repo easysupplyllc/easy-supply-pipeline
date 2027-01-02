@@ -2092,6 +2092,19 @@ function parserPeers(boards,now){
   for(const key of keys)result.set(key,hosts.size-1)
  return result
 }
+// New screening and mirror suppression must use the same successful
+// observation. Never trust the diagnostic projection as an input.
+const stateExchanges=new Set(slots.filter(b=>['az','mnosp','bso','arosp','aloha','ne','vt','jaggaer'].includes(b.format)&&
+ stateFeeds[b.state]?.includes(b.key)).map(b=>b.key))
+const localKeys=new Set(['county26085','enfieldnh','derrynh','newtonks','randwv','fdlwi','county20103','dovernh','ctdot','ucaar','cassmi'])
+export const localRegister=key=>localKeys.has(key)
+export const requiresObservation=key=>stateExchanges.has(key)||localRegister(key)
+export function currentRegister(s){
+ const h=s.health
+ return s.status==='updated'&&s.originVerified!==false&&s.pages===1&&s.refreshed===1&&
+  h?.condition==='current'&&h.stale===false&&h.failures===0&&!h.manualHold&&!h.retryAt&&
+  Number.isFinite(Date.parse(s.checked))&&h.lastSuccess===s.checked&&h.lastAttempt===s.checked
+}
 export function combine(boards,now,details=false){
  const sources=new Map()
  // Index pages can fail independently. Match exact copies before version
@@ -2303,6 +2316,7 @@ export function combine(boards,now,details=false){
  }
  for(const s of sources.values()){
   if(s.health.condition==='mixed'&&Object.keys(s.pageConditions).every(k=>k==='empty'||k==='current'))s.health.condition='current'
+  if(details&&requiresObservation(s.key))s.freshForScreening=currentRegister(s)
   s.changes.sort((a,b)=>b.at.localeCompare(a.at))
   if(s.key==='gc'){
    // A surviving normalized hit only supersedes an absence with
