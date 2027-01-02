@@ -519,21 +519,32 @@ export function parseBoard(b,html,all=false,log,at=b.checked,summaries){
  else if(b.format==='monroe')monroe(b,html,add)
  else if(['erie','mobile'].includes(b.format))countyTable(b,html,add)
  else if(b.format==='ak'){
-  const links=[...html.matchAll(/hlNotice" href="View\.aspx\?id=(\d+)">([^<]+)<br\s*\/?>([\s\S]*?)<\/tr>/gi)]
-  if(!links.length||!html.includes('selected="selected" value="Active"'))throw Error('layout')
+  // Only visible listing rows can attest to the active selection.
+  // Partition before matching so a damaged row cannot absorb the next
+  // notice, its closing anchor, or its posted date.
+  const page=html.replace(/<!--[^]*?-->|<(script|style|template)\b[^>]*>[^]*?<\/\1>/gi,'')
+  if(!page.includes('selected="selected" value="Active"')||/<!--|<template\b/i.test(page))throw Error('layout')
   const seen=new Map()
-  for(const [,id,title,tail] of links){
-   const name=clean(title)
-   const posted=day(tail.split('</a>').pop())
+  for(const part of page.split(/<tr\b/i)){
+   if(!/hlNotice" href=/i.test(part))continue
+   const row=part.split(/<\/tr>/i)
+   const link=/hlNotice" href="View\.aspx\?id=(\d+)">([^<]+)<br\s*\/?>([^]*?)<\/a>/i.exec(row[0])
+   if(row.length<2||!link||part.match(/hlNotice" href=/gi).length!==1)throw Error('layout')
+   const [,id,title]=link,name=clean(title)
+   const tail=row[0].slice(link.index+link[0].length)
+   const posted=day(tail)
    const identity=JSON.stringify([name,posted])
    if(seen.has(id)){
     if(seen.get(id)!==identity)throw Error('layout')
     continue
    }
    seen.set(id,identity)
-   const numbered=posted&&alaskaNumber(name)&&name.length<=145&&publishable(name)&&classify(name).length&&
+   const numbered=alaskaNumber(name)&&name.length<=145&&publishable(name)&&classify(name).length&&
     !/cancel|withdraw|closed|award|rescind|postpon|sole source|intent to|amend|addend|request for information|\bRFI\b/i.test(name)
    if(!numbered&&!/\b(?:ITB|RFP|RFQ|IFB|invit(?:ation|e) (?:to|for) bids?|request for (?:quotes?|quotations?|proposals?))\b/i.test(title))continue
+   // An explicitly empty posting cell cannot be filled by an archive stamp.
+   if(!posted||/^\s*(?:<\/td>\s*)?<td\b[^>]*>(?:\s|&nbsp;)*<\/td>\s*<td\b/i.test(tail)&&
+      clean(tail).match(/\b\d{1,2}\/\d{1,2}\/\d{2,4}\b/g)?.length===1)throw Error('layout')
    // Alaska's second date is the archive date, not a response deadline.
    add('AK-'+id,title,null,'View.aspx?id='+id,null,posted)
   }

@@ -739,6 +739,21 @@
    "every": 16,
    "items": [],
    "read": 7
+  },
+  {
+   "key": "dovernh",
+   "state": "NH",
+   "name": "City of Dover, NH",
+   "url": "https://www.dover.nh.gov/government/city-operations/finance/bids/",
+   "format": "issuerOpenings",
+   "limited": true,
+   "checked": "2027-01-02T04:37:37.875Z",
+   "sourceHash": "c750df641ee9dbe20c02e5cd6781a4f9a37cd5b95a87cd19f65db5bcfe3c43e2",
+   "shard": 8,
+   "slot": 4,
+   "every": 16,
+   "items": [],
+   "read": 1
   }
  ],
  "seed": {
@@ -2939,6 +2954,23 @@
      "",
      "",
      ""
+    ]
+   ],
+   "omitted": 0
+  },
+  "dovernh": {
+   "checked": "2027-01-02T04:37:37.875Z",
+   "rows": [
+    [
+     "B27022",
+     "Traffic Signal Repairs and Maintenance",
+     "City of Dover, NH",
+     "2027-01-21",
+     "https://www.dover.nh.gov/government/city-operations/finance/bids/",
+     0,
+     "",
+     "",
+     "Due 2:00 PM"
     ]
    ],
    "omitted": 0

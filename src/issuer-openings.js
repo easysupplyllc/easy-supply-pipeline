@@ -1,10 +1,11 @@
 import {advertisedCT} from './ct-advertised.js'
-import {cassRoad,centralArkansas} from './posted-files.js'
+import {dover,cassRoad,centralArkansas} from './posted-files.js'
 import {stMarys} from './st-marys-schools.js'
 import {education,corrections} from './idaho-notices.js'
 // Opening notices are useful for discovery, but do not establish a receipt
 // deadline. Bind each listing to the buyer page, never the contact/link cell.
 const issuers={
+ dovernh:['NH','City of Dover, NH','https://www.dover.nh.gov/government/city-operations/finance/bids/','Bids',dover],
  ctdot:['CT','Connecticut Department of Transportation','https://contractsqanda.dot.ct.gov/Proposals.aspx',
   ' Projects Advertised ',advertisedCT],
  cassmi:['MI','Cass County Road Commission','https://casscoroadmi.gov/bids-equipment-for-sale/',
@@ -226,7 +227,7 @@ function jacksonville(page,day,clean,today){
 export function issuerOpenings(b,html,add,at,day,clean,publishable,summaries){
  const [state,buyer,url,title,parse]=issuers[b.key]||[]
  check(state&&b.state===state&&b.name===buyer&&b.url===url&&b.limited===true)
- if(b.key==='ctdot'||b.key==='cassmi'||b.key==='ucaar')check(!b.site&&!b.fips&&Number.isFinite(Date.parse(at)))
+ if(b.key==='ctdot'||b.key==='dovernh'||b.key==='cassmi'||b.key==='ucaar')check(!b.site&&!b.fips&&Number.isFinite(Date.parse(at)))
  const page=html.replace(/<!--[^]*?-->|<(script|style)\b[^>]*>[^]*?<\/\1>/gi,'').replace(/>\s+</g,'><').replace(/\s+/g,' ').trim()
  check(page.endsWith('</html>')&&!/<template\b/i.test(page)&&page.includes('<title>'+title+'</title>'))
  if(b.key==='ctdot'){

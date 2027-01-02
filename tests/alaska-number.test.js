@@ -75,3 +75,24 @@ test('state audit only credits a tracked numbered notice with the matching Alask
  assert.equal(audit([{...p,code:code+'9'}]).unresolved,1)
  assert.equal(audit([{...p,url:url+'1',links:[]}]).unresolved,1)
 })
+
+test('Alaska ignores inactive markup and never borrows a sibling posting date or an archive date',async()=>{
+ const old=row('ITB Printed Tote Bags',765432)
+ const hidden='<!--'+old+'--><script>'+old+'</script><template>'+old+'</template>'
+ const truncated=row(label).split('</a>')[0]
+ const missing=row(label).replace('12/29/2026','')
+ const x=parseBoard(b,active+hidden+row(label),true)
+ assert.deepEqual(x.items.map(i=>i.id),['AK-123456'])
+ for(const fragment of [truncated+old,missing+old,'<!--'+active+'-->'+row(label),hidden,
+  row(label).replace('12/29/2026','02/29/2026')+old,row(label)+row('ITB Printed Tote Bags')]){
+  const html=fragment.includes(active)?fragment:active+fragment
+  assert.throws(()=>parseBoard(b,html,true),/layout/)
+ }
+ const prev=await refresh(b,b,at,async()=>new Response(page))
+ let logged=false
+ const failed=await refresh(b,prev,'2026-12-31T20:00:00.000Z',async()=>new Response(active+truncated+old),()=>{logged=true})
+ assert.equal(failed.failure,'layout')
+ assert.equal(failed.checked,at)
+ assert.deepEqual(failed.items,prev.items)
+ assert.equal(logged,false)
+})

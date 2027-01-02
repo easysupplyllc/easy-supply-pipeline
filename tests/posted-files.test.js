@@ -134,3 +134,52 @@ test('CTDOT missing rows, hidden conflicts and archive redirects retain the last
   assert.deepEqual(await jobs(bad.source,later),[])
  }
 })
+
+const dover=board('dovernh')
+function nh(...rows){
+ return '<html><title>Bids</title><link rel="canonical" href="'+dover.url+'" /><h1>Current Bids</h1>'+
+  'Below you will see a list of currently posted bids.<h2>Current Bids</h2><table border="1"><tbody>'+
+  '<tr style="height: 46px;">'+['Department:','Bid #:','Service Needed:','Date Due:'].map(cell).join('')+'</tr>'+
+  rows.join('')+'</tbody></table>Thank you for your interest in working with the City of Dover!</html>'
+}
+function cell(value){return '<td style="width: 25%;">'+value+'</td>'}
+const para=v=>'<p style="text-align: center;"><strong>'+v+'</strong></p>'
+const notice='<tr>'+['<strong>Schools</strong>',
+ '<a href="https://publicrecords.dover.nh.gov/Tabs/Index/9999/public/1/deptnum/3/cab/Bids_and_Requests_for_Proposal">B27999</a>',
+ para('<span>Printed Tote Bags</span>'),para('1/21/27')+para('2:00 PM')].map(cell).join('')+'</tr>'
+const sibling=notice.replace('9999','8888').replace('B27999','B27888')
+test('Dover uses the literal year, shared listing, separate records and alternate empty city phase',async()=>{
+ for(let i=0;i<64;i++)assert.equal(+dueAt(dover,i)+ +dueAt(board('city58'),i),+(i%8===4))
+ assert.equal(boardSeed.dovernh.rows.length,1)
+ const a=await run(dover,nh(notice,notice,sibling.replace('1/21/27','01/14/26')))
+ assert.equal(a.data.read,1)
+ assert.equal(jurisdictionReport([a.source]).totals.currentStatePortals,0)
+ assert.deepEqual(a.block.rows.map(r=>[r[0],r[3],r[4],r[8]]),[['B27999','2027-01-21',dover.url,'Due 2:00 PM']])
+ const found=await jobs(a.source)
+ assert.deepEqual(found.map(j=>j.type),['screen'])
+ assert.match(found[0].note,/2:00 PM/)
+ assert.doesNotMatch(JSON.stringify([a,found]),/publicrecords/)
+ const held={[found[0].key]:'2027-01-10T00:00:00Z'}
+ for(const row of [notice,sibling,notice.replace('2:00','3:30'),notice.replace('9999','7777'),notice.replace('Schools','Parks')]){
+  const b=await run(dover,nh(row===sibling?notice:row,row),a.data,later)
+  assert.equal((await jobs(b.source,later,held)).length,row===notice?0:1)
+ }
+ const pair=await run(dover,nh(sibling,notice))
+ assert.equal(prepare({blocks:[pair.block],tracker:[],decisions:[]},new Date(now)).length,2)
+ assert.deepEqual(await jobs({...a.source,health:{...a.source.health,manualHold:true}}),[])
+})
+test('Dover rejects broken, stale and ambiguous grids without replacing the last good register',async()=>{
+ const a=await run(dover,nh(notice))
+ for(const html of [nh(),nh(notice,notice.replace('Printed','Blue')),nh(notice,sibling.replace('8888','9999').replace('Schools','Parks')),
+  nh(notice).replace(dover.url,'https://example.org/'),nh(notice).slice(0,-7),nh(notice,'<tr></tr>'),
+  ...['2/29/27','01/14/26'].map(d=>nh(notice.replace('1/21/27',d))),
+  ...['Closed','Withdrawn','user@example.org'].map(t=>nh(notice.replace('Printed',t))),
+  nh(notice.replace('publicrecords','login')),nh(notice.replace('2:00','13:00')),nh(notice).replace('Date Due','Posted')]){
+  const bad=await run(dover,html,a.data,later)
+  assert.equal(bad.data.failure,'layout')
+  assert.equal(bad.data.checked,now)
+  assert.equal(bad.block,undefined)
+  assert.deepEqual(bad.data.items,a.data.items)
+  assert.deepEqual(await jobs(bad.source,later),[])
+ }
+})

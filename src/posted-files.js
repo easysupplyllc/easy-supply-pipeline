@@ -4,7 +4,7 @@ const check=ok=>{if(!ok)throw Error('layout')}
 function rows(today){
  const ids=new Map(),files=new Set()
  return {
-  put(record,file){
+  put(record,file,identity=file){
    const {id,label,due,opening,revision}=record
    check(label&&!/[\x00-\x1f]|&#|\b(?:results|intent to|draft|expired|addend\w*|amend\w*|login|superseded)\b/i.test(label))
    const summary=JSON.stringify([label,due||opening,revision,file])
@@ -12,8 +12,8 @@ function rows(today){
     check(ids.get(id).summary===summary)
     return
    }
-   check(!files.has(file))
-   files.add(file)
+   check(!files.has(identity))
+   files.add(identity)
    ids.set(id,{...record,summary})
   },
   active:()=>[...ids.values()].filter(r=>(r.due||r.opening)>=today)
@@ -58,6 +58,35 @@ export function centralArkansas(page,day,clean,today,date,section){
   check(title&&file&&stamp&&clock&&/^ Buyer: [^<>]{1,90}$/.test(parts[4])&&parts[5]===' Status: OPEN'&&
    parts[6]===' Notice of Award to:'&&parts[7]===' Date of Notice: </strong></p>')
   list.put({id:title[1],label:clean(title[2]),opening:date(stamp[1],day),revision:clock[1]},file[1])
+ }
+ return list.active()
+}
+
+// Dover prints the receipt date per row. Use its literal year even if
+// the fiscal bid number suggests a different one. Past notices can linger.
+export function dover(page,day,clean,today,date,section){
+ const area=section(page,'<h1>Current Bids</h1>','Thank you for your interest in working with the City of Dover!')
+ check(area.includes('Below you will see a list of currently posted bids.')&&
+  area.split('<table').length===2&&area.split('</table>').length===2&&
+  area.includes('<h2>Current Bids</h2><table ')&&page.split('<title>').length===2)
+ const grid=section(area,'<tbody>','</tbody></table>')
+ const [header,...body]=grid.split('<tr>')
+ check(clean(header)==='Department: Bid #: Service Needed: Date Due:'&&
+  header.split('<td ').length===5&&header.endsWith('</tr>')&&body.length&&body.length<=60&&
+  grid.split('</tr>').length===body.length+2&&area.split('/Tabs/Index/').length===body.length+1)
+ const list=rows(today)
+ for(const row of body){
+  const cells=[...row.matchAll(/<td style="width: [\d.]+%;(?: text-align: center;)?">([^]*?)<\/td>/g)]
+  check(cells.length===4&&cells.map(c=>c[0]).join('')+'</tr>'===row)
+  const [department,route,subject,receipt]=cells.map(c=>c[1])
+  const dept=/^<strong>([A-Za-z &.-]{2,70})<\/strong>$/.exec(department)
+  const file=/^<a href="https:\/\/publicrecords\.dover\.nh\.gov\/Tabs\/Index\/([1-9]\d{2,8})\/public\/1\/deptnum\/3\/cab\/Bids_and_Requests_for_Proposal">(B\d{5})<\/a>$/.exec(route)
+  const text=/^<p style="text-align: center;"><strong><span>([^<>]+)<\/span><\/strong><\/p>$/.exec(subject)
+  const when=/^<p style="text-align: center;"><strong>(\d\d?\/\d\d?\/)(\d\d)<\/strong><\/p><p style="text-align: center;"><strong>((?:1[012]|[1-9]):[0-5]\d [AP]M)<\/strong><\/p>$/.exec(receipt)
+  check(dept&&file&&text&&when&&!/cancel|withdraw|closed|award|postpon|rescind|@|https?:|www\.|ignore |prompt/i.test(text[1]))
+  const due=day(when[1]+'20'+when[2])
+  check(due)
+  list.put({id:file[2],label:clean(text[1]),due,close:'Due '+when[3],revision:when[3]},file[1]+'|'+dept[1],file[1])
  }
  return list.active()
 }
