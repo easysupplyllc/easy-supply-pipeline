@@ -161,6 +161,14 @@ const alternating=new Map([['gc11',1],['gc20',9],['gc13',3],['gc129',11],['gc9',
  // index phase and alternate it with Boise housing authority notices.
  ['gc148',2]])
 slots.push(...expansion.map(scopedBoard),...platforms.map(b=>b.key==='syndication'?{...b,every:2}:alternating.has(b.key)?{...b,slot:alternating.get(b.key),every:16}:b),...countyBoards.boards.map(scopedBoard),...stateBoards.boards,...deadlineBoards.boards,...campusBoards.boards,uk.board,...campusTables.boards,parks.board,...openings.boards)
+// Summerville was empty at admission and Jan 1 21:47 UTC. Keep
+// that phase and alternate it with the Leavenworth County grid.
+{
+ const city=slots.find(b=>b.key==='city70'),buyer=slots.find(b=>b.key==='county20103')
+ if(city.shard!==2||city.slot!==13||city.every||city.format!=='civic'||city.read!==0||
+    buyer.shard!==2||buyer.slot!==5||buyer.every!==16)throw Error('Review Leavenworth rotation')
+ city.every=16
+}
 // Burlington had no rows at admission or Jan 1 20:47 UTC.
 // Preserve that phase and use the alternate check for Dover.
 {
@@ -1212,7 +1220,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
   // Collect the new event counts during the next scheduled full read.
   const filterVersion=eventCounts(b)&&portalPair(b)?eventVersion(b):b.key==='wa'&&b.format==='wa'?2:
    (b.key==='nyscr'&&b.format==='nyscr'||b.key==='bfwestada'&&b.format==='bonfire'||b.format==='gc'&&['gc10','gc26','gc299','gc23','gc249'].includes(b.key))?1:null
-  const conditional=b.format!=='denver'&&b.format!=='hendersonSchools'&&(!filterVersion||prev?.filterVersion===filterVersion)&&
+  const conditional=b.format!=='leavenworth'&&b.format!=='denver'&&b.format!=='hendersonSchools'&&(!filterVersion||prev?.filterVersion===filterVersion)&&
    b.format!=='countyPage'&&b.format!=='buyNet'&&b.format!=='fairfaxVa'&&b.key!=='bflouisvilleky'&&b.format!=='laDpw'&&b.format!=='alamedaCa'&&b.format!=='johnstonNc'&&b.format!=='jeffersonAl'&&b.format!=='sedgwickKs'&&b.format!=='portageOh'&&b.format!=='countyOpen'&&b.format!=='milwaukeeWi'&&b.format!=='charlotteFl'&&b.format!=='baldwinAl'&&b.format!=='cumberlandNj'&&b.format!=='schenectadyNy'&&b.format!=='henricoVa'&&b.format!=='westchesterNy'&&b.format!=='cameronTx'&&b.format!=='lawrencePa'&&b.format!=='ulsterNy'&&b.format!=='newberrySc'&&b.format!=='chesterfieldSc'&&b.format!=='passaic'&&b.format!=='sullivanNy'&&b.format!=='worcesterMd'&&b.format!=='kentMd'&&b.format!=='sussexDe'&&b.format!=='mnosp'&&b.format!=='howard'&&b.format!=='highland'&&b.format!=='anderson'&&b.format!=='clermont'&&b.format!=='lakeOhio'&&b.format!=='summitOhio'&&b.format!=='lapac'&&b.format!=='clarkRfp'&&b.format!=='skagit'&&b.format!=='miami'&&b.format!=='summit'&&b.format!=='ocean'&&b.format!=='sdLettings'&&b.format!=='salem'&&(b.format!=='tx'||!prev?.retryAt&&!prev?.failures&&prev?.pageLinks?.confirmed===pageNumber(b)&&identifiedPage(prev||{})&&Number.isSafeInteger(prev.listed)&&prev.listed>=Math.max(1,prev.read))&&
    b.format!=='ak'&&b.format!=='wayneResa'&&b.format!=='beachCalendar'&&b.format!=='franklinKy'&&b.format!=='stLouis'&&b.format!=='alBuilds'&&b.format!=='ilCdb'&&b.format!=='maDsb'&&b.format!=='idDpw'&&b.format!=='moFmdc'&&b.format!=='msDfa'&&b.format!=='njDpp'&&b.format!=='campbellKy'&&b.format!=='uwProjects'&&b.format!=='eastProvidence'&&b.format!=='overland'&&b.format!=='owensboro'&&b.format!=='portlandWater'&&b.format!=='berkeleyCA'&&b.format!=='topeka'&&b.format!=='okdot'&&b.format!=='baltimore'&&b.format!=='worcester'&&b.format!=='harfordSchools'&&b.format!=='wichita'&&b.format!=='hutchinson'&&b.format!=='boiseHousing'&&b.format!=='cityBids'&&b.format!=='memphis'&&b.format!=='waterBoard'&&b.format!=='issuerOpenings'&&b.format!=='parkBids'&&b.format!=='campusTable'&&b.format!=='aloha'&&(!websDay||prev?.websDay===websDay)&&b.format!=='idDop'&&b.format!=='uky'&&b.format!=='ion'&&canRevalidate(prev,at)&&(!b.referral||prev.confirmedUrl===url)&&url===b.url&&
    (b.format!=='bonfire'||bonfireReusable(b,prev,records,at))
@@ -1275,7 +1283,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
   }
   diagnostic.stage='parser'
   let oceanRows
-  const summaries=b.key==='ctdot'||b.key==='ucaar'||b.key==='dovernh'||b.key==='cassmi'||b.format==='hendersonSchools'||b.format==='overland'||b.format==='in'||b.format==='eastProvidence'||b.format==='wayneResa'||b.format==='franklinKy'||b.format==='beachCalendar'||b.format==='alBuilds'||b.format==='ilCdb'||b.format==='idDpw'||b.format==='moFmdc'||b.format==='msDfa'||b.format==='njDpp'||b.format==='lapac'||b.format==='fairfaxVa'||['county21037','topekametro','okdot','county24510','hcpsmd','wichitaks','hutchks','meridianmi','bcha','tnmata','jsual','esuhsd','kean','msumi','marshall','ums','truman','iu','usao','boise','uconn','msstate','usm','kentstate','harper','hsu','ualr','ilnpd','idsde','idjc','mht','pvdri','smcps','waubonsee','cwi','wlu','uofl','tntech','uncsystem'].includes(b.key)?new Map():undefined
+  const summaries=b.format==='leavenworth'||b.key==='ctdot'||b.key==='ucaar'||b.key==='dovernh'||b.key==='cassmi'||b.format==='hendersonSchools'||b.format==='overland'||b.format==='in'||b.format==='eastProvidence'||b.format==='wayneResa'||b.format==='franklinKy'||b.format==='beachCalendar'||b.format==='alBuilds'||b.format==='ilCdb'||b.format==='idDpw'||b.format==='moFmdc'||b.format==='msDfa'||b.format==='njDpp'||b.format==='lapac'||b.format==='fairfaxVa'||['county21037','topekametro','okdot','county24510','hcpsmd','wichitaks','hutchks','meridianmi','bcha','tnmata','jsual','esuhsd','kean','msumi','marshall','ums','truman','iu','usao','boise','uconn','msstate','usm','kentstate','harper','hsu','ualr','ilnpd','idsde','idjc','mht','pvdri','smcps','waubonsee','cwi','wlu','uofl','tntech','uncsystem'].includes(b.key)?new Map():undefined
   const capture=b.format==='syndication'?rows=>{
    secondaryRows=rows
    if(log)log(rows)

@@ -754,6 +754,23 @@
    "every": 16,
    "items": [],
    "read": 1
+  },
+  {
+   "key": "county20103",
+   "state": "KS",
+   "name": "Leavenworth County, KS",
+   "url": "https://files.leavenworthcounty.gov/information/bid_opportunities/index.php",
+   "format": "leavenworth",
+   "fips": "20103",
+   "officeScope": "Dated Bid Notices grid only",
+   "limited": true,
+   "checked": "2027-01-02T05:32:02.476Z",
+   "sourceHash": "ccc246175ed4f38239718573f8b2dc7277acb84d3d2e20846e85b21643660ea6",
+   "shard": 2,
+   "slot": 5,
+   "every": 16,
+   "read": 3,
+   "items": []
   }
  ],
  "seed": {
@@ -2971,6 +2988,48 @@
      "",
      "",
      "Due 2:00 PM"
+    ]
+   ],
+   "omitted": 0
+  },
+  "county20103": {
+   "checked": "2027-01-02T05:32:02.476Z",
+   "rows": [
+    [
+     "KS20103-200",
+     "Bridge No. T-50 Replacement Project",
+     "Leavenworth County, KS",
+     "2027-01-27",
+     "https://files.leavenworthcounty.gov/information/bid_opportunities/index.php",
+     0,
+     "",
+     "",
+     "Due 10:00 AM",
+     "KS"
+    ],
+    [
+     "KS20103-201",
+     "(3) Motor Graders",
+     "Leavenworth County, KS",
+     "2027-01-26",
+     "https://files.leavenworthcounty.gov/information/bid_opportunities/index.php",
+     0,
+     "",
+     "",
+     "Due 10:00 AM",
+     "KS"
+    ],
+    [
+     "KS20103-199",
+     "Transfer Station Load Out Scale",
+     "Leavenworth County, KS",
+     "2027-02-01",
+     "https://files.leavenworthcounty.gov/information/bid_opportunities/index.php",
+     0,
+     "",
+     "",
+     "",
+     "KS"
     ]
    ],
    "omitted": 0
