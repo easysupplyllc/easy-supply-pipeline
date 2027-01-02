@@ -244,7 +244,7 @@ for(const key of ['neb','vt'])test(key+' full evidence after migration, bound re
  assert.equal(source.matches??source.items.length,1)
  assert.deepEqual(source.portalCapture,{validatorBound:true,retrieval:'downloaded',uniqueEvents:1,repeatedEvents:1})
  assert.equal((await f.run(1)).source.portalCapture.retrieval,'revalidated')
- for(const mutate of [(b,d)=>d.rows[0][4]+='4',b=>b.eventGrid.repeatedEvents++,b=>b.filterVersion=1,b=>delete b.eventGrid]){
+ for(const mutate of [(b,d)=>d.rows[0][4]+='4',b=>b.eventGrid.repeatedEvents++,b=>b.filterVersion=2,b=>b.filterVersion=1,b=>delete b.eventGrid]){
   const copy=structuredClone(good)
   mutate(copy.get('board:'+key),copy.get('dir:'+key))
   f.restore(copy)

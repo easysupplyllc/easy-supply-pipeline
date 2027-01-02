@@ -161,6 +161,15 @@ const alternating=new Map([['gc11',1],['gc20',9],['gc13',3],['gc129',11],['gc9',
  // index phase and alternate it with Boise housing authority notices.
  ['gc148',2]])
 slots.push(...expansion.map(scopedBoard),...platforms.map(b=>b.key==='syndication'?{...b,every:2}:alternating.has(b.key)?{...b,slot:alternating.get(b.key),every:16}:b),...countyBoards.boards.map(scopedBoard),...stateBoards.boards,...deadlineBoards.boards,...campusBoards.boards,uk.board,...campusTables.boards,parks.board,...openings.boards)
+// Peoria was empty on admission and Jan 1 23:47 UTC. Keep that
+// phase, assigning the other visit to Newton's engineering notices.
+{
+ const city=slots.find(b=>b.key==='city185'),buyer=slots.find(b=>b.key==='newtonks')
+ if(city.shard!==0||city.slot!==7||city.every||city.format!=='civic'||city.read!==0||
+    buyer.shard!==0||buyer.slot!==7||buyer.every!==16)throw Error('Review Newton rotation')
+ city.slot=15
+ city.every=16
+}
 // Green Bay had no rows at admission or Jan 1 22:47 UTC.
 // Keep that visit and alternate it with Randolph schools.
 {
@@ -704,7 +713,7 @@ const stateKeys=new Set(Object.values(stateFeeds).flat())
 const conditionalFormats=new Set(['az','bso','in','ne','pa','wa','vt','jaggaer','arosp','nyogs','nyscr'])
 const utahGrid=b=>b.key==='bfutah'&&b.format==='bonfire'
 const eventCounts=b=>utahGrid(b)||b.format==='ne'||b.format==='vt'||b.format==='pa'||b.format==='bso'||b.format==='jaggaer'||b.format==='az'||b.format==='in'
-const eventVersion=b=>b.format==='in'?4:['pa','vt','ne'].includes(b.format)?2:1
+const eventVersion=b=>b.format==='in'?4:['vt','ne'].includes(b.format)?3:b.format==='pa'?2:1
 const portalPair=b=>utahGrid(b)||stateKeys.has(b.key)&&conditionalFormats.has(b.format)
 // The same instant can cover several pages. A validator belongs
 // to one URL and both halves of that page, including independent losses
@@ -1200,7 +1209,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
   if(b.format==='bonfire')return keepBonfireStatus(null,prior,next,at,records,postingNotices,outsideScreen)
   if(washGrid(b))return keepWashingtonStatus(prior,next,at,records,postingNotices,outsideScreen,verifiedGrid(b,prior),gridRows)
   if(secondaryRows)prior=secondaryAbsences(prior,secondaryRows,records)
-  return retain(prior.missing,prior,next,at,b.format==='campusTable'||b.format==='cityBids'||b.key==='jgDASIowa'||b.key==='fdlwi'?b.key:b.format)
+  return retain(prior.missing,prior,next,at,b.format==='campusTable'||b.format==='cityBids'||b.key==='jgDASIowa'||b.key==='fdlwi'||b.key==='newtonks'?b.key:b.format)
  }
  const prior=prev||b
  let diagnostic={page:1,stage:'request'}
@@ -1300,7 +1309,7 @@ export async function refresh(b,prev,at,fetcher=fetch,log,records=snapshot.recor
   }
   diagnostic.stage='parser'
   let oceanRows
-  const summaries=b.key==='randwv'||b.key==='fdlwi'||b.format==='leavenworth'||b.key==='ctdot'||b.key==='ucaar'||b.key==='dovernh'||b.key==='cassmi'||b.format==='hendersonSchools'||b.format==='overland'||b.format==='in'||b.format==='eastProvidence'||b.format==='wayneResa'||b.format==='franklinKy'||b.format==='beachCalendar'||b.format==='alBuilds'||b.format==='ilCdb'||b.format==='idDpw'||b.format==='moFmdc'||b.format==='msDfa'||b.format==='njDpp'||b.format==='lapac'||b.format==='fairfaxVa'||['county21037','topekametro','okdot','county24510','hcpsmd','wichitaks','hutchks','meridianmi','bcha','tnmata','jsual','esuhsd','kean','msumi','marshall','ums','truman','iu','usao','boise','uconn','msstate','usm','kentstate','harper','hsu','ualr','ilnpd','idsde','idjc','mht','pvdri','smcps','waubonsee','cwi','wlu','uofl','tntech','uncsystem'].includes(b.key)?new Map():undefined
+  const summaries=b.key==='newtonks'||b.key==='randwv'||b.key==='fdlwi'||b.format==='leavenworth'||b.key==='ctdot'||b.key==='ucaar'||b.key==='dovernh'||b.key==='cassmi'||b.format==='hendersonSchools'||b.format==='overland'||b.format==='in'||b.format==='eastProvidence'||b.format==='wayneResa'||b.format==='franklinKy'||b.format==='beachCalendar'||b.format==='alBuilds'||b.format==='ilCdb'||b.format==='idDpw'||b.format==='moFmdc'||b.format==='msDfa'||b.format==='njDpp'||b.format==='lapac'||b.format==='fairfaxVa'||['county21037','topekametro','okdot','county24510','hcpsmd','wichitaks','hutchks','meridianmi','bcha','tnmata','jsual','esuhsd','kean','msumi','marshall','ums','truman','iu','usao','boise','uconn','msstate','usm','kentstate','harper','hsu','ualr','ilnpd','idsde','idjc','mht','pvdri','smcps','waubonsee','cwi','wlu','uofl','tntech','uncsystem'].includes(b.key)?new Map():undefined
   const capture=b.format==='syndication'?rows=>{
    secondaryRows=rows
    if(log)log(rows)

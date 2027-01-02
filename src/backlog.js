@@ -23,7 +23,7 @@ export function aliasCut(now){
 // Match date-only listings to the calendars used by their parsers.
 // Never assign a zone to a printed clock or change a tracker cutoff.
 export function listingDay(at,source,easternDay){
- const timeZone=source==='county08031'||source==='denver'?'America/Denver':source==='iddpw'||source==='idDpw'?'America/Boise':['fdlwi','county20103','leavenworth','omuky','owensboro','sddot','sdLettings','uwprojects','uwProjects','tx','ia','jgDASIowa','county29510','albuilds','alBuilds','ilcdb','ilCdb','mofmdc','msdfa','fargond','topekametro','topeka','okdot','hutchks','wichitaks','wichita'].includes(source)?'America/Chicago':['wa','sandpoint','berkeleyca','berkeleyCA'].includes(source)?'America/Los_Angeles':null
+ const timeZone=source==='county08031'||source==='denver'?'America/Denver':source==='iddpw'||source==='idDpw'?'America/Boise':['newtonks','fdlwi','county20103','leavenworth','omuky','owensboro','sddot','sdLettings','uwprojects','uwProjects','tx','ia','jgDASIowa','county29510','albuilds','alBuilds','ilcdb','ilCdb','mofmdc','msdfa','fargond','topekametro','topeka','okdot','hutchks','wichitaks','wichita'].includes(source)?'America/Chicago':['wa','sandpoint','berkeleyca','berkeleyCA'].includes(source)?'America/Los_Angeles':null
  if(timeZone)return new Date(at).toLocaleDateString('sv-SE',{timeZone})
  return tenantTime(source,at)?.slice(0,10)??campusDay(source,at)??easternDay??new Date(at).toLocaleDateString('sv-SE',{timeZone:'America/New_York'})
 }

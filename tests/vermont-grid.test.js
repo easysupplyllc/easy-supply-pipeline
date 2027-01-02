@@ -57,7 +57,7 @@ test('Vermont refuses ambiguous searches, broken cards and conflicting copies in
 })
 test('Vermont replaces old filter once without extra calls and keeps evidence on failed refresh',async()=>{
  const before='2026-12-31T14:00:00.000Z'
- const prior={checked:before,attempted:before,downloaded:before,items:[],etag:'"old"'}
+ const prior={filterVersion:2,checked:before,attempted:before,downloaded:before,items:[],etag:'"old"'}
  let calls=0
  const data=await refresh(board,prior,at,async(url,{headers})=>{
   calls++
@@ -66,7 +66,7 @@ test('Vermont replaces old filter once without extra calls and keeps evidence on
  })
  assert.equal(calls,1)
  assert.equal(data.items.length,1)
- assert.equal(data.filterVersion,2)
+ assert.equal(data.filterVersion,3)
  const bad=await refresh(board,data,'2027-01-01T06:00:00.000Z',async()=>new Response(page(card().replace('lblCloseDate','unknown'))))
  assert.equal(bad.failure,'layout')
  assert.equal(bad.checked,at)
@@ -102,4 +102,13 @@ test('VT must not carry the prior date across an orphan date heading or count hi
  const {data}=read(page(first+first+'<!--'+other+'-->'))
  assert.deepEqual(data.eventGrid,{uniqueEvents:1,repeatedEvents:1})
  assert.equal(data.read,1)
+})
+test('VT requires a visible results grid and ignores template copies without advancing grouped dates',()=>{
+ const body=page(card())
+ for(const damaged of ['<template>'+body+'</template>',body.replace('id="gvResults"','hidden id="gvResults"'),
+  body.replace('id="lblCloseDate"','id="lblCloseDate" style="display:none"'),
+  body.replace('<table>','<table aria-hidden="true">'),body.replace('</div>',''),
+  body.replace('<a href','<a hidden href')])assert.throws(()=>read(damaged),/layout/)
+ const {block}=read(page(card()+'<template>'+card(127,shoes,'12/10/2026')+'</template>'+card(124,shoes,'')))
+ assert.deepEqual(block.rows.map(r=>[r[0],r[7]]),[['VT-123','2026-12-14'],['VT-124','2026-12-14']])
 })

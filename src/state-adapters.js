@@ -162,19 +162,21 @@ function aloha({b,html,at,clean,day,add,publishable}){
 // "All Open Bids" on other searches. Bind the heading, selected sort and
 // first results grid before carrying a date across adjacent cards.
 function vermont({b,html,clean,day,add,publishable}){
- html=html.replace(/<!--[^]*?-->|<(script|style)\b[^>]*>[^]*?<\/\1>/gi,'')
+ html=listingMarkup(html)
  check(b.key==='vt'&&b.state==='VT'&&b.url==='https://www.vermontbusinessregistry.com/BidSearch.aspx?type=1')
  const field=(str,id)=>{
   const fields=[...str.matchAll(/<span\b[^>]*\sid="([^"]+)"[^>]*>([^<]*)<\/span>/gi)].filter(m=>m[1]===id)
   check(fields.length===1)
   return clean(fields[0][2])
  }
- const parts=html.split(/<table\b[^>]*\sid="gvResults"[^>]*>/i)
- check(parts.length===2&&field(parts[0],'lblTitle')==='Search Results - All Open Bids')
+ const parts=html.split(/(<table\b[^>]*\sid="gvResults"[^>]*>)/i)
+ check(parts.length===3&&field(parts[0],'lblTitle')==='Search Results - All Open Bids')
  const sort=parts[0].match(/<select\b[^>]*\sid="ddlSortBy"[^>]*>([\s\S]*?)<\/select>/i)?.[1]
  check(sort&&/<option selected="selected" value="BidAddDate">Bid Add Date<\/option>/i.test(sort)&&
   sort.match(/<option\b[^>]*\sselected\b/gi)?.length===1)
- const grid=parts[1].split(/<\/div>/i)[0]
+ const [grid,tail]=parts[2].split(/<\/div>/i,2)
+ if(/<div\b[^>]*>\s*$/i.test(parts[0]))check(tail!==undefined)
+ visibleGrid(parts[1]+grid)
  check(/<\/table>\s*$/i.test(grid))
  const cards=[...grid.matchAll(/<table\b[^>]*>([\s\S]*?)<\/table>/gi)]
  const seen=new Map()
@@ -215,13 +217,14 @@ function vermont({b,html,clean,day,add,publishable}){
 // Only the first grid reports current opportunities. Its Opening column
 // is not a response deadline, even when the issuer prints a calendar day.
 function nebraska({b,html,day,clean,add,publishable}){
- html=html.replace(/<!--[^]*?-->|<(script|style)\b[^>]*>[^]*?<\/\1>/gi,'')
+ html=listingMarkup(html)
  check(b.key==='neb'&&b.state==='NE'&&b.url==='https://das.nebraska.gov/materiel/bid-opportunities.html')
  const grids=[...html.matchAll(/<table\b[^>]*>([\s\S]*?)<\/table\s*>/gi)]
  const current=grids.filter(g=>clean(g[1].split(/<\/tr\s*>/i,1)[0])===
   'Posted Description Category - NIGP Code Opening Type PCO/Buyer Solicitation Number Agency Updated')
  check(current.length===1)
  const grid=current[0]
+ visibleGrid(grid[0])
  check(/Current Bid Opportunities\s*$/i.test(clean(html.slice(0,grid.index)))&&
   /In Process of Being Awarded \(No Longer Available For Bidding\)/i.test(clean(html.slice(grid.index+grid[0].length))))
  const rows=[...grid[1].matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr\s*>/gi)]

@@ -81,3 +81,11 @@ test('NE never drops orphan cells, merges two issuer routes or counts invisible 
  assert.deepEqual(source.eventGrid,{uniqueEvents:2,repeatedEvents:1})
  assert.equal(source.read,1)
 })
+test('NE does not certify a template, struck notice or hidden opening as current',()=>{
+ const body=page(row())
+ for(const damaged of ['<template>'+body+'</template>',body.replace('<table>','<table hidden>'),
+  body.replace('01/05/27','<s>01/05/27</s>'),body.replace('Printed','<span aria-hidden="true">Printed</span>'),
+  body.replace('<td>A1','<td style="visibility: hidden">A1')])assert.throws(()=>read(damaged),/layout/)
+ const {source}=read(page(row()+'<template>'+row('B2')+'</template>'))
+ assert.deepEqual(source.items.map(r=>r.id),['A1'])
+})

@@ -1,3 +1,4 @@
+import {newton} from './newton.js'
 import {randolph} from './randolph.js'
 import {fondDuLac} from './fond-du-lac.js'
 import {advertisedCT} from './ct-advertised.js'
@@ -7,6 +8,8 @@ import {education,corrections} from './idaho-notices.js'
 // Opening notices are useful for discovery, but do not establish a receipt
 // deadline. Bind each listing to the buyer page, never the contact/link cell.
 const issuers={
+ newtonks:['KS','City of Newton, KS','https://www.newtonkansas.com/Departments/Public-Works/Engineering/Requests-for-ProposalsBids',
+  'Requests for Proposals/Bids | City of Newton, KS',newton],
  randwv:['WV','Randolph County School District','https://boe.rand.k12.wv.us/o/rcsd/page/rfp-bid-request',
   'RFP &amp; Bid Request | Randolph County School District',randolph],
  fdlwi:['WI','City of Fond du Lac, WI','https://www.fdl.wi.gov/administration/purchasing/bids-proposals-quotes/',
@@ -233,7 +236,7 @@ function jacksonville(page,day,clean,today){
 export function issuerOpenings(b,html,add,at,day,clean,publishable,summaries){
  const [state,buyer,url,title,parse]=issuers[b.key]||[]
  check(state&&b.state===state&&b.name===buyer&&b.url===url&&b.limited===true)
- if(b.key==='randwv'||b.key==='fdlwi'||b.key==='ctdot'||b.key==='dovernh'||b.key==='cassmi'||b.key==='ucaar')check(!b.site&&!b.fips&&Number.isFinite(Date.parse(at)))
+ if(b.key==='newtonks'||b.key==='randwv'||b.key==='fdlwi'||b.key==='ctdot'||b.key==='dovernh'||b.key==='cassmi'||b.key==='ucaar')check(!b.site&&!b.fips&&Number.isFinite(Date.parse(at)))
  const page=html.replace(/<!--[^]*?-->|<(script|style)\b[^>]*>[^]*?<\/\1>/gi,'').replace(/>\s+</g,'><').replace(/\s+/g,' ').trim()
  check(page.endsWith('</html>')&&!/<template\b/i.test(page)&&page.includes('<title>'+title+'</title>'))
  if(b.key==='randwv'){
@@ -252,7 +255,7 @@ export function issuerOpenings(b,html,add,at,day,clean,publishable,summaries){
    page.includes('https://www.planetbids.com/portal/portal.cfm?CompanyID=24763"')&&page.includes('Paper RFPs will not be accepted.'))
  }else check(!/<base\b/i.test(page)&&page.split('rel="canonical"').length===2&&
   page.includes('<link rel="canonical" href="'+url+(b.key==='marshall'||b.key==='smcps'?'">':b.key==='pvdri'?'"/>':'" />')))
- const today=new Date(at).toLocaleDateString('sv-SE',{timeZone:b.key==='fdlwi'||b.key==='jsual'||b.key==='ucaar'?'America/Chicago':state==='CA'?'America/Los_Angeles':state==='ID'?'America/Boise':'America/New_York'})
+ const today=new Date(at).toLocaleDateString('sv-SE',{timeZone:b.key==='newtonks'||b.key==='fdlwi'||b.key==='jsual'||b.key==='ucaar'?'America/Chicago':state==='CA'?'America/Los_Angeles':state==='ID'?'America/Boise':'America/New_York'})
  const ids=new Set()
  for(const {id,label,opening,due,posted,revision,amended,close,summary} of parse(b.key==='smcps'||b.key==='randwv'?html:page,day,clean,today,date,section)){
   check(!ids.has(id)&&publishable(label)&&label.length<=135&&
