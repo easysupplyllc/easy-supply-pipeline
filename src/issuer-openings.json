@@ -647,6 +647,21 @@
    "every": 16,
    "read": 3,
    "items": []
+  },
+  {
+   "key": "opks",
+   "state": "KS",
+   "name": "City of Overland Park, KS",
+   "url": "https://www.opkansas.gov/bids-and-proposals",
+   "format": "overland",
+   "limited": true,
+   "checked": "2027-01-02T01:36:09.186Z",
+   "sourceHash": "fa27016d0d2ba9dfd8583f34b74282e33e0d3e8f7ea227f582b5c4aff8c55ae8",
+   "shard": 7,
+   "slot": 1,
+   "every": 16,
+   "read": 2,
+   "items": []
   }
  ],
  "seed": {
@@ -2581,6 +2596,36 @@
      "2026-11-17",
      "",
      "KY"
+    ]
+   ],
+   "omitted": 0
+  },
+  "opks": {
+   "checked": "2027-01-02T01:36:09.186Z",
+   "rows": [
+    [
+     "OP-0adb553c-b741-420f-a501-c1a49ead9fbf",
+     "Listed 2027-01-05 2:00 PM · BID - 2027 Street Maintenance Materials",
+     "City of Overland Park, KS",
+     "",
+     "https://www.opkansas.gov/bids-and-proposals?contentId=0adb553c-b741-420f-a501-c1a49ead9fbf",
+     0,
+     "",
+     "",
+     "",
+     "KS"
+    ],
+    [
+     "OP-7408aca2-7aec-48d7-9010-bc538d457a39",
+     "Listed 2027-01-11 5:00 PM · RFP - Solid Waste and Recycling Collection Service for City Facilities",
+     "City of Overland Park, KS",
+     "",
+     "https://www.opkansas.gov/bids-and-proposals?contentId=7408aca2-7aec-48d7-9010-bc538d457a39",
+     0,
+     "",
+     "",
+     "",
+     "KS"
     ]
    ],
    "omitted": 0

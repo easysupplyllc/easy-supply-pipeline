@@ -1,3 +1,4 @@
+import {overland} from './overland-park.js'
 import {owensboro} from './owensboro.js'
 import {eastProvidence} from './east-providence.js'
 import {sdLettings} from './sd-lettings.js'
@@ -352,6 +353,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked,summaries){
   if(b.format==='boiseHousing'&&listing.visit||b.key==='meridianmi'&&listing.mandatory)item.directoryTitle='Check mandatory requirements · '+item.label
   if(b.format==='stLouis'&&rev)item.directoryTitle='Listed as '+code+rev+' · '+item.label
   if(b.format==='uwProjects'&&rev)item.directoryTitle='Addenda · '+item.label
+  if(b.format==='overland')item.directoryTitle=rev+' · '+item.label
   if(b.format==='topeka'&&rev)item.directoryTitle='Updates · '+item.label
   if(b.format==='okdot'&&rev)item.directoryTitle='Amendment · '+item.label
   if(b.format==='njDpp')item.directoryTitle=(rev==='Amended'?'Amended · ':'')+'Check date · '+item.label
@@ -440,6 +442,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked,summaries){
  else if(b.format==='njDpp')njDpp(b,html,add,at,day,clean,publishable,summaries)
  else if(b.format==='sdLettings')sdLettings(b,html,add,at,clean,publishable)
  else if(b.format==='eastProvidence')eastProvidence(b,html,add,at,day,clean,publishable,summaries)
+ else if(b.format==='overland')overland(b,html,add,at,day,clean,publishable,summaries)
  else if(b.format==='owensboro')owensboro(b,html,add,at,day,clean,publishable)
  else if(b.format==='portlandWater')portlandWater(b,html,add,at,day,clean,publishable)
  else if(b.format==='uwProjects')uwProjects(b,html,add,at,day,clean,publishable)
