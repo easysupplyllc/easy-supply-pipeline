@@ -677,6 +677,23 @@
    "every": 16,
    "read": 3,
    "items": []
+  },
+  {
+   "key": "county08031",
+   "state": "CO",
+   "name": "City and County of Denver",
+   "url": "https://www.denvergov.org/Business/Contract-Administration/Current",
+   "format": "denver",
+   "fips": "08031",
+   "officeScope": "Contract Administration current bidding opportunities only",
+   "limited": true,
+   "checked": "2027-01-02T02:41:15.134Z",
+   "sourceHash": "0f57627afb10d841e242abe1b922f06ae7fa3efaacc5bc83f90a1d835bd775f1",
+   "shard": 18,
+   "slot": 2,
+   "every": 16,
+   "read": 5,
+   "items": []
   }
  ],
  "seed": {
@@ -2683,6 +2700,72 @@
      "",
      "",
      "KY"
+    ]
+   ],
+   "omitted": 0
+  },
+  "county08031": {
+   "checked": "2027-01-02T02:41:15.134Z",
+   "rows": [
+    [
+     "202687119",
+     "RFQ: Southeast Skate Park Hub Design",
+     "City and County of Denver",
+     "2027-02-09",
+     "https://www.denvergov.org/Business/Contract-Administration/Bids/202687119",
+     0,
+     "",
+     "",
+     "Due 02:00 PM",
+     "CO"
+    ],
+    [
+     "202687059",
+     "RFP: Park Hill Park CM/GC",
+     "City and County of Denver",
+     "2027-02-04",
+     "https://www.denvergov.org/Business/Contract-Administration/Bids/202687059",
+     0,
+     "",
+     "",
+     "Due 02:00 PM",
+     "CO"
+    ],
+    [
+     "202686851",
+     "RFQ: Kennedy Golf Course Clubhouse and Restaurant Design Services",
+     "City and County of Denver",
+     "2027-01-29",
+     "https://www.denvergov.org/Business/Contract-Administration/Bids/202686851",
+     0,
+     "",
+     "",
+     "Due 02:00 PM",
+     "CO"
+    ],
+    [
+     "202686679",
+     "La Alma Lincoln Improvements",
+     "City and County of Denver",
+     "2027-01-19",
+     "https://www.denvergov.org/Business/Contract-Administration/Bids/202686679",
+     0,
+     "",
+     "",
+     "Due 03:00 PM",
+     "CO"
+    ],
+    [
+     "202686685",
+     "RFQ: W. 38th Ave. Multimodal Improvements Design",
+     "City and County of Denver",
+     "2027-01-07",
+     "https://www.denvergov.org/Business/Contract-Administration/Bids/202686685",
+     0,
+     "",
+     "",
+     "Due 02:00 PM",
+     "CO"
     ]
    ],
    "omitted": 0

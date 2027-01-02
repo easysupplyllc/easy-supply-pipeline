@@ -1,3 +1,4 @@
+import {denverCode} from './denver.js'
 import {campbellCode} from './central-bids.js'
 import {baltimoreCode} from './municipal-open.js'
 import {stLouisCode} from './st-louis.js'
@@ -76,6 +77,7 @@ for(const [state,rows] of Object.entries(counties)){
 }
 const waveFeeds=new Map(wave.boards.filter(b=>b.fips).map(b=>[b.key,b]))
 export function countyCode(b){
+ if(b.key==='county08031'||b.fips==='08031'||b.format==='denver')return denverCode(b)
  if(b.key==='county21037'||b.fips==='21037'||b.format==='campbellKy')return campbellCode(b)
  if(b.key==='county24510'||b.fips==='24510'||b.format==='baltimore')return baltimoreCode(b)
  if(b.key==='county29510'||b.fips==='29510'||b.format==='stLouis')return stLouisCode(b)
