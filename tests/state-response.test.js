@@ -45,7 +45,7 @@ test('IDOA binds one response to its own event and rejects malformed or truncate
  assert.equal(failed.failure,'layout')
  assert.deepEqual(failed.items,[item])
  const changed=await observe(prior,page(row.replace('10:15','11:15')))
- assert.equal(changed.filterVersion,3)
+ assert.equal(changed.filterVersion,4)
  assert.deepEqual(changed.changes[0].revised,[id])
 })
 

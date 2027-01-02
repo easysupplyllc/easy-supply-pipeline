@@ -2,15 +2,33 @@ import {websProblem,websIssue} from '../public/webs.js'
 import {indianaBoard} from '../public/indiana.js'
 
 function check(ok){if(!ok)throw Error('layout')}
+// A complete copy in a comment or page script must not establish
+// discovery. Check visibility on the actual data cells after isolation.
+function listingMarkup(html){
+ const page=html.replace(/<!--[^]*?-->|<(script|style|template)\b[^>]*>[^]*?<\/\1>/gi,'')
+ check(!/<!--|<(?:template|script|style)\b/i.test(page))
+ return page
+}
+function visibleGrid(text){
+ // Decorative icons have no listing text. An aria-hidden icon alone
+ // does not make its visible parent cell unavailable.
+ text=text.replace(/<(i|span)\b[^>]*>\s*<\/\1>/gi,'')
+ check(!/<(?:del|strike|s)\b|<[^>]+(?:\shidden(?:[\s=>])|\saria-hidden\s*=\s*["']?true|display\s*:\s*none|visibility\s*:\s*hidden|line-through)/i.test(text))
+}
 // Training events on the same page also have times. Scope to the IDOA
 // response grid. Do not retain descriptions, contact fields or file URLs.
 function indiana({b,html,clean,day,add,publishable,summaries}){
  check(b.key==='in'&&b.state==='IN'&&b.url===indianaBoard)
- const split=html.split(/<table\b[^>]*\sid="events-table"[^>]*>/i)
- check(split.length===2&&/<\/table>/i.test(split[1]))
- const grid=split[1].split(/<\/table>/i)[0].trim()
+ const split=listingMarkup(html).split(/(<table\b[^>]*\sid="events-table"[^>]*>)/i)
+ check(split.length===3&&/<\/table>/i.test(split[2]))
+ const grid=split[2].split(/<\/table>/i)[0].trim()
+ visibleGrid(split[1]+grid)
  const header=/^<thead>\s*<tr>([\s\S]+?)<\/tr>\s*<\/thead>/i.exec(grid)
- check(header&&clean(header[1])==='Event Name Agency Event ID Event Description Response Due By Contact')
+ const columns=['Event Name','Agency','Event ID','Event Description','Response Due By','Contact']
+ check(header)
+ const heads=header[1].match(/<th\b[^>]*>[^]*?<\/th>/gi)||[]
+ check(heads.length===columns.length&&heads.every((v,i)=>clean(v)===columns[i])&&
+  header[1].replace(/<th\b[^>]*>[^]*?<\/th>/gi,'').trim()===''&&(header[1].match(/<th\b/gi)||[]).length===heads.length)
  const body=grid.slice(header[0].length).trim()
  const seen=new Map()
  const rows=body.split(/<tr>/i)
@@ -106,6 +124,7 @@ function aloha({b,html,at,clean,day,add,publishable}){
   // The open view can outlast an opening. Reject past local days without
   // inventing a submission time, even while the mainland is a day ahead.
   const today=new Date(at).toLocaleDateString('sv-SE',{timeZone:'Pacific/Honolulu'})
+  html=listingMarkup(html)
   // HIePRO is a separate system. Only accept Aloha's public first page.
   const grid=html.match(/<tbody id="bidSearchResultsForm:bidResultId_data"[^>]*>([\s\S]*?)<\/tbody>/)
   const pages=[...html.matchAll(/class="ui-paginator-current">1-(\d+) of (\d+)</g)]
@@ -114,13 +133,24 @@ function aloha({b,html,at,clean,day,add,publishable}){
      (grid[1].match(/<tr\b/gi)||[]).length!==trs.length||!html.includes('Aloha eBUYS - /view/search/external/advancedSearchBid.xhtml - openBids=true')||
      !html.includes('>Bid Opening Date<')||!pages.length||!trs.length||
      pages.some(m=>+m[1]!==trs.length||+m[2]<trs.length||m[2]!==pages[0][2]))throw Error('layout')
+  check(!grid[1].replace(/<tr data-ri="\d+"[^>]*>[\s\S]*?<\/tr>/g,'').trim())
+  visibleGrid(grid[0].split('>',1)[0]+'>')
   const seen=new Set()
-  for(const [i,[,index,row]] of trs.entries()){
-   const v=[...row.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/g)].map(m=>clean(m[1]))
+  for(const [i,[full,index,row]] of trs.entries()){
+   visibleGrid(full.split('>',1)[0]+'>')
+   const cells=row.match(/<td\b[^>]*>[\s\S]*?<\/td>/g)||[]
+   check(cells.length===11&&(row.match(/<td\b/gi)||[]).length===11&&
+    !row.replace(/<td\b[^>]*>[\s\S]*?<\/td>/g,'').trim())
+   const anchors=cells.slice(0,2).filter(cell=>cell.includes('/bso/external/bidDetail.sda?'))
+   check(anchors.length===1)
+   visibleGrid(anchors[0]+cells[2]+cells[6]+cells[7]+cells[9])
+   const v=cells.map(clean)
    const [id,copy,buyer,,,,label,opening,,status]=v
    const link='/bso/external/bidDetail.sda?docId='+id
    if(+index!==i||v.length!==11||id!==copy||!/^B-\d\d-[A-Z0-9]+-\d{8}$/.test(id)||seen.has(id)||
-      !row.includes('href="'+link+'&amp;external=true&amp;parentUrl=close"')||
+      (row.match(/\/bso\/external\/bidDetail\.sda\?/gi)||[]).length!==1||
+      ![...anchors[0].matchAll(/<a\b[^>]*\shref="([^"]+)"[^>]*>([^]*?)<\/a>/gi)].some(([,href,text])=>
+       href===link+'&amp;external=true&amp;parentUrl=close'&&clean(text)===id)||
       !publishable(buyer)||!publishable(label)||!day(opening)||!/^\d\d?\/\d\d?\/\d{4} (?:[1-9]|1[0-2]):[0-5]\d [AP]M$/.test(opening)||
       !['Sent','Canceled'].includes(status))throw Error('layout')
    seen.add(id)

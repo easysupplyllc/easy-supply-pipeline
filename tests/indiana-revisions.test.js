@@ -96,3 +96,19 @@ test('IDOA duplicate and filtered counts agree with the public directory and pro
   dir.rows[1]=saved
  }
 })
+
+test('IDOA ignores inactive copies, rejects hidden deadlines and verifies each column separately',async()=>{
+ const first=await read(0,row+other)
+ const phantom=row.replaceAll(id,'000900000009999')
+ const visible=await read(1,'<!--'+phantom+'-->'+row+'<script>'+phantom+'</script>'+other,first.data)
+ assert.equal(visible.data.read,2)
+ assert.deepEqual(visible.dir.rows,first.dir.rows)
+ assert.deepEqual((await visible.jobs()).map(j=>j.key),(await first.jobs()).map(j=>j.key))
+ const grid=html(row)
+ for(const broken of ['<!--'+grid+'-->','<template>'+grid+'</template>',grid.replace('<table','<table hidden'),
+  grid.replace('<th>Agency</th><th>Event ID','<th>Agency Event ID'),
+  grid.replace('<td>1/26','<td hidden>1/26'),grid.replace('<td>Revenue','<td style="display: none">Revenue'),
+  grid.replace('Revenue','<del>Revenue</del>'),grid.replace('Revenue','Revenue</td><td hidden>')]){
+  assert.throws(()=>parseBoard(board,broken),/layout/)
+ }
+})

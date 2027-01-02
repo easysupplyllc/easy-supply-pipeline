@@ -178,7 +178,7 @@ test('IDOA validator binds screen description evidence, event count and register
  assert.equal(b.source.portalCapture.uniqueEvents,1)
  assert.deepEqual(b.board.items,a.board.items)
  for(const mutate of [(b,d)=>d.rows[0][2]='Other',b=>delete b.items[0].idoaDigest,
-  b=>b.eventGrid.repeatedEvents++,b=>b.filterVersion=2]){
+  b=>b.eventGrid.repeatedEvents++,b=>b.filterVersion=3]){
   const copy=structuredClone(snapshot)
   mutate(copy.get('board:in'),copy.get('dir:in'))
   f.restore(copy)

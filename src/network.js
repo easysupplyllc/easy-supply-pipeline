@@ -704,7 +704,7 @@ const stateKeys=new Set(Object.values(stateFeeds).flat())
 const conditionalFormats=new Set(['az','bso','in','ne','pa','wa','vt','jaggaer','arosp','nyogs','nyscr'])
 const utahGrid=b=>b.key==='bfutah'&&b.format==='bonfire'
 const eventCounts=b=>utahGrid(b)||b.format==='ne'||b.format==='vt'||b.format==='pa'||b.format==='bso'||b.format==='jaggaer'||b.format==='az'||b.format==='in'
-const eventVersion=b=>b.format==='in'?3:['pa','vt','ne'].includes(b.format)?2:1
+const eventVersion=b=>b.format==='in'?4:['pa','vt','ne'].includes(b.format)?2:1
 const portalPair=b=>utahGrid(b)||stateKeys.has(b.key)&&conditionalFormats.has(b.format)
 // The same instant can cover several pages. A validator belongs
 // to one URL and both halves of that page, including independent losses

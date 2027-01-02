@@ -256,3 +256,25 @@ test('partial or conflicting campus postings preserve the prior snapshot without
   }
  }
 })
+
+test('Aloha binds each detail to the correct row and rejects hidden or orphan opening cells',async()=>{
+ const id='B-27-STATEPROC-00000800'
+ const link='<a href="/bso/external/bidDetail.sda?docId='+id+'&amp;external=true&amp;parentUrl=close">'+id+'</a>'
+ const cells=[link,id,'Procurement','','','','Logo T-Shirts','01/12/2027 2:00 PM','','Sent','']
+ const bid='<tr data-ri="0">'+cells.map(x=>'<td>'+x+'</td>').join('')+'</tr>'
+ const page='Aloha eBUYS - /view/search/external/advancedSearchBid.xhtml - openBids=true<th>Bid Opening Date</th><span class="ui-paginator-current">1-1 of 1</span><tbody id="bidSearchResultsForm:bidResultId_data">'+bid+'</tbody>'
+ const at='2027-01-02T06:00:00Z'
+ const {result}=await replay(hi,page,null,at)
+ assert.equal(result.read,1)
+ for(const bad of ['<!--'+page+'-->','<script>'+page+'</script>',page.replace(bid,bid+'<td>Sent</td>'),
+  page.replace('Sent','<del>Sent</del>'),page.replace('Logo T-Shirts','Logo T-Shirts<td>'),
+  page.replace('ri="0"','ri="0" hidden'),page.replace('data">','data" hidden>'),
+  page.replace(link,link.replace('>'+id+'<','><')+id),
+  page.replace(link,id).replace('Procurement',link),page.replace('<td>01/','<td hidden>01/'),
+  page.replace(link,link+'<a href="/bso/external/bidDetail.sda?docId=other"></a>')]){
+  const failed=await replay(hi,bad,result,'2027-01-02T14:00:00Z')
+  assert.equal(failed.result.failure,'layout')
+  assert.equal(failed.result.checked,result.checked)
+  assert.deepEqual(failed.result.items,result.items)
+ }
+})
