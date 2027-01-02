@@ -1,3 +1,4 @@
+import {hendersonSchools} from './henderson-schools.js'
 import {overland} from './overland-park.js'
 import {owensboro} from './owensboro.js'
 import {eastProvidence} from './east-providence.js'
@@ -442,6 +443,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked,summaries){
  else if(b.format==='njDpp')njDpp(b,html,add,at,day,clean,publishable,summaries)
  else if(b.format==='sdLettings')sdLettings(b,html,add,at,clean,publishable)
  else if(b.format==='eastProvidence')eastProvidence(b,html,add,at,day,clean,publishable,summaries)
+ else if(b.format==='hendersonSchools')hendersonSchools(b,html,add,clean,publishable,summaries)
  else if(b.format==='overland')overland(b,html,add,at,day,clean,publishable,summaries)
  else if(b.format==='owensboro')owensboro(b,html,add,at,day,clean,publishable)
  else if(b.format==='portlandWater')portlandWater(b,html,add,at,day,clean,publishable)

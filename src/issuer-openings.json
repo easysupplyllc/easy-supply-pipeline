@@ -662,6 +662,21 @@
    "every": 16,
    "read": 2,
    "items": []
+  },
+  {
+   "key": "hcsky",
+   "state": "KY",
+   "name": "Henderson County Schools",
+   "url": "https://www.henderson.kyschools.us/page/current-bids/",
+   "format": "hendersonSchools",
+   "limited": true,
+   "checked": "2027-01-02T02:30:19.975Z",
+   "sourceHash": "ac136b9a50badac8c44578b828d142f2aa506d3a7f942eaf5cedf9ae25ab26c4",
+   "shard": 4,
+   "slot": 2,
+   "every": 16,
+   "read": 3,
+   "items": []
   }
  ],
  "seed": {
@@ -2626,6 +2641,48 @@
      "",
      "",
      "KS"
+    ]
+   ],
+   "omitted": 0
+  },
+  "hcsky": {
+   "checked": "2027-01-02T02:30:19.975Z",
+   "rows": [
+    [
+     "HCS-ATHLETIC-SUPPLIES-EQUIPMENT",
+     "Athletic Supplies & Equipment",
+     "Henderson County Schools",
+     "",
+     "https://www.henderson.kyschools.us/page/current-bids/",
+     0,
+     "",
+     "",
+     "",
+     "KY"
+    ],
+    [
+     "HCS-PRINTING",
+     "Printing",
+     "Henderson County Schools",
+     "",
+     "https://www.henderson.kyschools.us/page/current-bids/",
+     0,
+     "",
+     "",
+     "",
+     "KY"
+    ],
+    [
+     "HCS-WIDE-AREA-NETWORK-PRODUCTS-AND-SERVICES",
+     "Wide Area Network Products and Services",
+     "Henderson County Schools",
+     "",
+     "https://www.henderson.kyschools.us/page/current-bids/",
+     0,
+     "",
+     "",
+     "",
+     "KY"
     ]
    ],
    "omitted": 0
