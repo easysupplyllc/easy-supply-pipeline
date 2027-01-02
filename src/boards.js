@@ -692,6 +692,7 @@ export function parseBoard(b,html,all=false,log,at=b.checked,summaries){
    if(m&&Number.isFinite(Date.parse(m[3])))add(m[1],m[2],new Date(m[3]).toISOString().slice(0,10))
   }
  }else throw Error('layout')
+ if(b.key==='bfutah'&&!count)throw Error('layout')
  if(!count&&!['laDpw','sussexDe','howard','highland','anderson','clermont','lakeOhio','summitOhio','clarkRfp','skagit','summit','salem','dodge','scurry','civic','tx','gpo','ak','bonfire','gc','syndication','jaggaer','ion','mcps','gw','citi','jcps','cherokee'].includes(b.format)||b.format==='gpo'&&!html.includes('_contractDetails'))throw Error('layout')
  if(log)log(raw)
  return {read:count,items:[...rows.values()],...(metroRows?.uniqueEvents?{eventGrid:metroRows}:{}),...(metroRows?.total===count?{metroRows:metroRows.matched}:{}),...(listingKeys?{listingKeys,listed,pageLinks}:{})}

@@ -36,7 +36,7 @@ function fixture(t,key,body){
   restore:snapshot=>{db=structuredClone(snapshot)},
   get header(){return calls.at(-1)},
   async run(n,mode='auto'){
-   stamp=new Date(Date.parse(key==='in'?'2027-01-02T06:47:54Z':key==='az'?'2027-01-02T00:47:54Z':key==='wa'?'2027-01-01T15:47:54Z':'2027-01-01T13:47:54Z')+n*28800000).toISOString()
+   stamp=new Date(Date.parse(key==='bfutah'?'2027-01-02T01:47:54Z':key==='in'?'2027-01-02T06:47:54Z':key==='az'?'2027-01-02T00:47:54Z':key==='wa'?'2027-01-01T15:47:54Z':'2027-01-01T13:47:54Z')+n*28800000).toISOString()
    interrupt=mode==='interrupt'
    reply=()=>mode==='error'?new Response(null,{status:503}):
     calls.at(-1)||mode==='unexpected'?new Response(null,{status:304}):new Response(body,{headers:{etag:'"issuer"'}})
@@ -186,5 +186,25 @@ test('IDOA validator binds screen description evidence, event count and register
   assert.equal(f.header,undefined)
   assert.equal(repaired.source.portalCapture.retrieval,'downloaded')
   assert.deepEqual(repaired.archive.rows.filter(r=>!r[6]),a.archive.rows)
+ }
+})
+test('Utah renews only a complete register and count on the same tenant',async t=>{
+ const payload={projects:{123:{ProjectID:'123',ProjectName:'Printed Tote Bags',ReferenceID:'UT-123',
+  ProjectVisibilityID:1,DateClose:'2027-01-14 22:00:00'}}}
+ const f=fixture(t,'bfutah',JSON.stringify({success:1,payload}))
+ const first=await f.run(0),good=f.db
+ assert.equal(first.source.portalCapture.uniqueEvents,1)
+ const next=await f.run(1)
+ assert.equal(f.header,'"issuer"')
+ assert.equal(next.source.portalCapture.retrieval,'revalidated')
+ for(const mutate of [(b,d)=>d.rows[0][4]+='4',b=>b.eventGrid.uniqueEvents++,b=>delete b.filterVersion,
+  b=>b.items[0].label='Other',b=>delete b.portalPairSha256]){
+  const copy=structuredClone(good)
+  mutate(copy.get('board:bfutah'),copy.get('dir:bfutah'))
+  f.restore(copy)
+  const fixed=await f.run(1)
+  assert.equal(f.header,undefined)
+  assert.equal(fixed.source.portalCapture.retrieval,'downloaded')
+  assert.equal(fixed.archive.rows[0][4],first.archive.rows[0][4])
  }
 })

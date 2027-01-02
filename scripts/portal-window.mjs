@@ -95,16 +95,19 @@ function eventEvidence(board,block,ob,rows){
   return {key:board.key,status:'pending'}
  }
  const {uniqueEvents,repeatedEvents,retrieval,validatorBound}=proof
- const az=board.format==='az',idoa=board.format==='in',routes=new Set()
- check(block.name===board.name&&(az||idoa||block.platform==='JAGGAER')&&
+ const utah=board.key==='bfutah',az=board.format==='az',idoa=board.format==='in',routes=new Set()
+ check(block.name===board.name&&(utah?block.platform==='Bonfire'&&repeatedEvents===0:az||idoa||block.platform==='JAGGAER')&&
   typeof validatorBound==='boolean'&&(retrieval==='downloaded'||retrieval==='revalidated'&&validatorBound)&&
   Number.isSafeInteger(uniqueEvents)&&uniqueEvents>=rows.length&&
-  Number.isSafeInteger(repeatedEvents)&&repeatedEvents>=0&&uniqueEvents+repeatedEvents<=(idoa?500:100))
+  Number.isSafeInteger(repeatedEvents)&&repeatedEvents>=0&&uniqueEvents+repeatedEvents<=(utah?1000:idoa?500:100))
  const ids=new Set()
  let matches=0
  for(const [id,,buyer,due,url,fit,,posted,clock,state] of rows){
-  const key=id.trim().toUpperCase()
-  if(idoa){
+  const key=utah?url:id.trim().toUpperCase()
+  if(utah){
+   check(state==='UT'&&!posted&&id.trim()&&/^https:\/\/utah\.bonfirehub\.com\/opportunities\/[1-9]\d*$/.test(url)&&
+    /^(?:[1-9]|1[012]):[0-5]\d [AP]M$/.test(clock))
+  }else if(idoa){
    check(!state&&!posted&&buyer.trim()&&indianaClock({id,href:url,due,close:clock}))
   }else if(az){
    check(/^BPM\d+$/.test(id)&&!state&&!clock&&posted&&!routes.has(url)&&
@@ -186,7 +189,7 @@ export function portalWindow(report,directory,coverage,markets,at,prior){
      continue
     }
     check(rows.length>0&&ob.read===rows.length)
-    if(b.format==='jaggaer'||b.format==='az'||b.format==='in')eventGrids.push(eventEvidence(b,block,ob,rows))
+    if(b.key==='bfutah'||b.format==='jaggaer'||b.format==='az'||b.format==='in')eventGrids.push(eventEvidence(b,block,ob,rows))
     // Hash literal register evidence before applying date filters. A local
     // midnight rollover alone must never look like an issuer edit.
     const item=fingerprint(state,b,block,rows)

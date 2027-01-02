@@ -636,9 +636,10 @@ const countedCivic=b=>b.format==='civic'&&b.countedGrid===true
 // use these validators. Always include the reviewed scope and URL.
 const stateKeys=new Set(Object.values(stateFeeds).flat())
 const conditionalFormats=new Set(['az','bso','in','ne','pa','wa','vt','jaggaer','arosp','nyogs','nyscr'])
-const eventCounts=b=>b.format==='jaggaer'||b.format==='az'||b.format==='in'
+const utahGrid=b=>b.key==='bfutah'&&b.format==='bonfire'
+const eventCounts=b=>utahGrid(b)||b.format==='jaggaer'||b.format==='az'||b.format==='in'
 const eventVersion=b=>b.format==='in'?3:1
-const portalPair=b=>stateKeys.has(b.key)&&conditionalFormats.has(b.format)
+const portalPair=b=>utahGrid(b)||stateKeys.has(b.key)&&conditionalFormats.has(b.format)
 // The same instant can cover several pages. A validator belongs
 // to one URL and both halves of that page, including independent losses
 // from the work backlog and the public register. Never expose this seal.
@@ -649,7 +650,8 @@ async function listingPairHash(b,board,archive){
  const clipped=b.format==='bonfire'&&(archive.omitted!==0||
   archive.rows.some(r=>!r?.[6]&&r?.[1]?.length>=145))
  const scope=portalPair(b)?[...(eventCounts(b)?['state-events-v1',board.eventGrid]:['state-pair-v1']),b.format,b.state,b.name,b.site,b.limited,
-  board.filterVersion,board.websDay,board.confirmedUrl,archive.webs,archive.historyGap]:
+  board.filterVersion,board.websDay,board.confirmedUrl,archive.webs,archive.historyGap,
+  ...(utahGrid(b)?[b.zone,clipped]:[])]:
   countedCivic(b)?['civic-pair-v1',b.fips,b.name,b.state,board.confirmedUrl]:
   b.format==='bonfire'?[clipped?'bonfire-pair-v2':'bonfire-pair-v1',b.fips,b.name,b.state,board.confirmedUrl]:['index-pair-v1']
  const bytes=new TextEncoder().encode(JSON.stringify([...scope,b.key,b.url,
@@ -912,7 +914,7 @@ async function pairedDirectory(b,prior,archive){
  if(countedCivic(b))return !!prior.civicPairSha256&&prior.civicPairSha256===await listingPairHash(b,prior,archive)
  // A tenant can reuse a detail for another reference without changing
  // the count. Legacy or mismatched pairs need one regular full read.
- if(b.format==='bonfire')return !!prior.bonfirePairSha256&&prior.bonfirePairSha256===await listingPairHash(b,prior,archive)
+ if(b.format==='bonfire'&&!utahGrid(b))return !!prior.bonfirePairSha256&&prior.bonfirePairSha256===await listingPairHash(b,prior,archive)
  if(portalPair(b))return !!prior.portalPairSha256&&prior.portalPairSha256===await listingPairHash(b,prior,archive)
  if(b.format!=='tx')return true
  if(archive.omitted!==0||!identifiedPage(prior)||!statusEpochs(prior)||!departures(prior,archive))return false
@@ -2096,7 +2098,7 @@ export function combine(boards,now,details=false){
     s.portalCapture.uniqueEvents=null
     if(checked&&health.condition==='current'&&b.filterVersion===eventVersion(b)&&(!b.unchanged||validatorBound)&&
        Number.isSafeInteger(e?.uniqueEvents)&&e.uniqueEvents>=b.read&&b.read>0&&
-       Number.isSafeInteger(e.repeatedEvents)&&e.repeatedEvents>=0&&e.uniqueEvents+e.repeatedEvents<=(b.format==='in'?500:100)){
+       Number.isSafeInteger(e.repeatedEvents)&&e.repeatedEvents>=0&&e.uniqueEvents+e.repeatedEvents<=(utahGrid(b)?1000:b.format==='in'?500:100)){
      s.portalCapture.uniqueEvents=e.uniqueEvents
      s.portalCapture.repeatedEvents=e.repeatedEvents
     }

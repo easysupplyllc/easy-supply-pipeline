@@ -165,8 +165,19 @@ export function platform(b,body,add,day){
   const county=b.key==='bfhoodtx'||b.key==='bfcharlestonsc'||b.key==='bfclarendonsc'||b.key==='bfsussex'||b.key==='bfharfordmd'
   if(county)checkCountyProjects(b,data)
   if(!data.success||!projects||typeof projects!=='object')invalid()
+  // A Bonfire reference can cover several independent Utah projects.
+  // Count and validate the tenant's route IDs before filtering. Do not
+  // let an empty envelope mark every prior opportunity missing.
+  const utah=b.key==='bfutah'
+  if(utah&&(b.state!=='UT'||b.name!=='Utah · Bonfire'||b.zone!=='America/Denver'||
+     b.site!=='https://utah.bonfirehub.com/portal'||b.url!=='https://utah.bonfirehub.com/PublicPortal/getOpenPublicOpportunitiesSectionData'||
+     data.success!==1||Object.keys(projects).length>1000))invalid()
   const ids=new Set(),accepted=b.key==='bflouisvilleky'?new Set():null
-  for(const p of Object.values(projects)){
+  for(const [key,p] of Object.entries(projects)){
+   if(utah&&(!Array.isArray(projects)&&key!==String(p?.ProjectID)||
+      typeof p?.ProjectName!=='string'||!p.ProjectName.trim()||
+      p.ReferenceID!=null&&typeof p.ReferenceID!=='string'||
+      !['string','number'].includes(typeof p.ProjectVisibilityID)||!/^\d+$/.test(p.ProjectVisibilityID)))invalid()
    // Conflicting visibility or dates for one public route must not
    // erase a prior listing, even if a duplicate would be filtered.
    if(!p||!['number','string'].includes(typeof p.ProjectID)||
@@ -184,6 +195,7 @@ export function platform(b,body,add,day){
    const close=due.toLocaleTimeString('en-US',{timeZone:b.zone,hour:'numeric',minute:'2-digit'}).replace(/\s+/g,' ')
    add(p.ReferenceID||'BF-'+p.ProjectID,p.ProjectName,local.slice(0,10),'/opportunities/'+p.ProjectID,b.name,null,p.DateClose,close,b.state)
   }
+  if(utah)return {uniqueEvents:ids.size,repeatedEvents:0}
   if(accepted)return metroSample(b,data,accepted)
  }else if(b.format==='gc'){
   const sections=body.split('class="bid-item clearfix"').slice(1)
